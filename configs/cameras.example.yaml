@@ -1,0 +1,4 @@
+# Example contract for Sprint 1.
+cameras:
+  - id: demo-camera
+    source: http://192.0.2.10:8080/video

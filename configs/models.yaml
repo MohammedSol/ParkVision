@@ -1,0 +1,7 @@
+# Planned benchmark inventory. Runtime has no selected model yet.
+selected_model: null
+candidates:
+  yolo: {task: detection, pretrained_on: COCO}
+  faster_rcnn: {task: detection, pretrained_on: COCO}
+  mask_rcnn: {task: instance_segmentation, pretrained_on: COCO}
+  resnet18: {task: roi_classification, pretrained_on: ImageNet}

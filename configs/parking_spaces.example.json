@@ -1,0 +1,6 @@
+{
+  "camera_id": "demo-camera",
+  "width": 1920,
+  "height": 1080,
+  "spaces": [{"id": "A01", "polygon": [[100, 200], [230, 204], [236, 340], [97, 333]]}]
+}

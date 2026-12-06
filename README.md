@@ -1,0 +1,159 @@
+# SmartPark AI
+
+ParkVision is a computer vision project for measuring parking occupancy from images, recordings, and live camera feeds.
+
+## Problem Statement
+
+Drivers and facility operators need timely occupancy information. Manual counts are hard to maintain across cameras, lighting conditions, and busy periods.
+
+## Project Objectives
+
+Estimate occupancy per parking space, measure model accuracy and runtime on common data, and serve current and historical occupancy through a web interface.
+
+## Proposed Solution
+
+Use polygonal regions of interest (ROIs) with either vehicle detection, instance segmentation, or per-space classification. Convert model outputs into FREE, OCCUPIED, or UNKNOWN and use temporal validation before publishing occupancy.
+
+## Key Features and Current Project Status
+
+| Status | Scope |
+| --- | --- |
+| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration |
+| In Progress | Sprint 0 review and publication workflow |
+| Planned | Image, MP4 and IP Webcam acquisition, ROI editor, inference, occupancy history and statistics, and model benchmark |
+
+## Technical Architecture
+
+Next.js reads FastAPI over HTTP. The future worker runs independently of browser requests and writes occupancy results to embedded SQLite. Components for future sprints appear in these diagrams as part of the target architecture.
+
+```mermaid
+flowchart LR
+    V["Images / MP4 / IP Webcam"] --> CV[OpenCV]
+    CV --> ROI[ROI Manager]
+    ROI --> AI[AI Engine]
+    AI --> OCC[Occupancy Engine]
+    OCC --> DB[(SQLite)]
+    DB --> API[FastAPI]
+    API --> WEB[Next.js]
+```
+
+## AI Model Strategy
+
+Evaluate YOLO and Faster R-CNN vehicle boxes and Mask R-CNN instance masks with pretrained COCO weights. For ResNet18, initialize from ImageNet and train the binary classification head with the backbone frozen. Consider partial fine-tuning if validation warrants it. Select and configure a single default model after benchmarking.
+
+```mermaid
+flowchart TD
+    C[COCO weights] --> D["YOLO / Faster R-CNN / Mask R-CNN"]
+    I[ImageNet weights] --> R[ResNet18 transfer learning]
+    T[CNRPark+EXT training split] --> R
+    D --> B[Common PKLot validation benchmark]
+    R --> B
+    B --> G{Meets agreed criteria?}
+    G -->|Yes| F[Lock candidate and thresholds]
+    G -->|No| A[Targeted adaptation and revalidation]
+    A --> B
+    F --> E[Independent final evaluation]
+    E --> S[Document and configure the default model]
+```
+
+Report accuracy, precision, recall, F1, confusion matrix, UNKNOWN rate, FPS, latency, and peak GPU memory where measurable. Detection mAP requires box annotations and mask mAP requires segmentation annotations.
+
+## Data Flow
+
+```mermaid
+flowchart LR
+    A[Capture] --> P[Preprocess]
+    P --> M[Selected model]
+    M --> O[Occupancy calculation]
+    O --> T[Temporal validation]
+    T --> S[Storage]
+    S --> H[HTTP API]
+    H --> W[Dashboard]
+```
+
+## Datasets
+
+COCO and ImageNet provide pretrained weights. CNRPark+EXT supports ResNet18 training and validation. PKLot supports common occupancy benchmarking. Custom data supports field tests and optional adaptation. Group splits by camera, session, or sequence and hold out the final test partition. See [dataset protocol](docs/datasets.md).
+
+## Technology Stack
+
+Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Alembic. Next.js App Router, React, TypeScript, Tailwind CSS, ESLint and npm. Pytest, HTTPX, Ruff, Docker Compose and GitHub Actions. OpenCV, NumPy, Shapely, PyTorch, Torchvision, Ultralytics, scikit-learn, pandas, Matplotlib and MLflow are optional Python profiles. Recharts and Lucide React are planned for the dashboard sprint.
+
+## Repository Structure
+
+```text
+apps/api/      FastAPI application
+apps/web/      Next.js homepage and server-side health check
+src/smartpark/ Python computer vision package
+configs/       Example configuration contracts
+data/          Dataset layout
+models/        Local model artifact policy
+experiments/   Experiment tracking policy
+notebooks/     Exploration directory
+scripts/       Environment diagnostics and HTTP smoke test
+tests/         Unit, integration and import checks
+infra/docker/  Service images
+.github/       CI workflow
+docs/          Architecture, development, testing and sprint reports
+```
+
+## Getting Started
+
+Install Python 3.11, uv and Node.js 24 LTS. Run from the repository root.
+
+```sh
+uv sync --locked
+npm --prefix apps/web ci
+```
+
+## Local Development
+
+Start one process per terminal.
+
+```sh
+uv run --locked uvicorn smartpark_api.main:app --reload
+npm --prefix apps/web run dev
+```
+
+Open [SmartPark AI](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/docs). The API serves its health response at [GET /health](http://127.0.0.1:8000/health). See [development](docs/development.md) for PowerShell, Linux, environment overrides, and optional GPU setup.
+
+## Docker Deployment
+
+```sh
+docker compose up --build --wait
+uv run --locked python scripts/smoke_test.py
+```
+
+## Testing and Code Quality
+
+Run `make check` or the commands in [testing](docs/testing.md). Run the HTTP smoke test after starting both services. CI checks Python and the frontend in separate jobs on pushes to `main` and manual runs.
+
+## Development Roadmap
+
+Infrastructure → Acquisition → ROI Manager → Pretrained detectors → ResNet18 and datasets → Occupancy Engine → Benchmark → API and storage → Web integration and release. See [Plan.md](Plan.md).
+
+## Team and Collaboration
+
+Mohammed Solimani, Ahmed, and Farah work sequentially on `main`. The owner reviews local checks and hands over only after the CI run for the published commit succeeds.
+
+```mermaid
+flowchart LR
+    L[Update main] --> I[Local sprint]
+    I --> T[Local and manual tests]
+    T --> R[Peer review]
+    R --> C[Commit and push]
+    C --> G{GitHub Actions green?}
+    G -->|No| I
+    G -->|Yes| V[Publish sprint tag]
+    V --> H[Handoff]
+```
+
+## Limitations and Future Work
+
+The Sprint 0 homepage reports API availability. Live monitoring, persistence, the benchmark, and parking settings are scheduled for later sprints. See the [Sprint 0 report](docs/sprint-reports/sprint-00.md) for executed checks.
+
+## Official References
+
+- AI and vision. [Ultralytics](https://docs.ultralytics.com/), [Torchvision models](https://docs.pytorch.org/vision/stable/models.html), [PyTorch transfer learning](https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html), [OpenCV](https://docs.opencv.org/), [MLflow](https://mlflow.org/docs/latest/).
+- Data. [COCO](https://cocodataset.org/), [ImageNet](https://image-net.org/), [CNRPark+EXT](https://cnrpark.it/), [PKLot](https://web.inf.ufpr.br/vri/databases/parking-lot-database/).
+- Application and infrastructure. [FastAPI](https://fastapi.tiangolo.com/), [Next.js](https://nextjs.org/docs), [uv](https://docs.astral.sh/uv/), [GitHub Actions](https://docs.github.com/en/actions).

@@ -1,0 +1,2 @@
+# Planned runtime settings. Sprint 0 API settings come from environment variables.
+occupancy_states: [FREE, OCCUPIED, UNKNOWN]
