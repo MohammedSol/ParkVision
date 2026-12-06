@@ -2,5 +2,5 @@ from importlib import import_module
 
 
 def test_installed_packages():
-    for name in ("smartpark", "smartpark_api.main", "sqlalchemy", "alembic"):
+    for name in ("parkvision", "parkvision_api.main", "sqlalchemy", "alembic"):
         import_module(name)

@@ -15,4 +15,4 @@ RUN groupadd --system parkvision && useradd --system --gid parkvision parkvision
 COPY --from=build /app/.venv /app/.venv
 USER parkvision
 EXPOSE 8000
-CMD ["uvicorn", "smartpark_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "parkvision_api.main:app", "--host", "0.0.0.0", "--port", "8000"]

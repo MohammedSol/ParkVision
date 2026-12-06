@@ -3,8 +3,8 @@ import sys
 from importlib import import_module
 
 REQUIRED = (
-    "smartpark",
-    "smartpark_api.main",
+    "parkvision",
+    "parkvision_api.main",
     "fastapi",
     "uvicorn",
     "pydantic",

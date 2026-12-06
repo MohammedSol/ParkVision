@@ -13,7 +13,7 @@ export async function getBackendHealth(): Promise<BackendHealth> {
       const health = await response.json();
       if (
         health?.status === "ok" &&
-        health.service === "smartpark-api" &&
+        health.service === "parkvision-api" &&
         typeof health.version === "string" &&
         health.version.length > 0
       ) {

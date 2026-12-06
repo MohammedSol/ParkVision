@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 import httpx
 import pytest
 
-from smartpark_api.config import Settings
-from smartpark_api.main import create_app
+from parkvision_api.config import Settings
+from parkvision_api.main import create_app
 
 pytestmark = pytest.mark.anyio
 
@@ -35,7 +35,7 @@ async def client():
 async def test_root(client):
     response = await client.get("/")
     assert response.status_code == 200
-    assert response.json() == {"service": "smartpark-api", "version": "0.1.0"}
+    assert response.json() == {"service": "parkvision-api", "version": "0.1.0"}
 
 
 async def test_health(client):
@@ -43,7 +43,7 @@ async def test_health(client):
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "service": "smartpark-api",
+        "service": "parkvision-api",
         "version": "0.1.0",
     }
 

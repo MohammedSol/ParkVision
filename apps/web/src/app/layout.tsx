@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SmartPark AI",
+  title: "ParkVision — Real-Time Parking Occupancy Detection & Analytics",
   description: "Détection et analyse de l’occupation du stationnement en temps réel.",
 };
 

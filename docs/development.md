@@ -7,7 +7,7 @@ uv sync --locked
 npm.cmd --prefix apps/web ci
 uv run --locked python scripts/check_environment.py
 # Terminal 1
-uv run --locked uvicorn smartpark_api.main:app --reload
+uv run --locked uvicorn parkvision_api.main:app --reload
 # Terminal 2
 npm.cmd --prefix apps/web run dev
 ```

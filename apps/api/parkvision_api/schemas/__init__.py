@@ -4,7 +4,7 @@ from pydantic import BaseModel
 
 
 class ServiceInfo(BaseModel):
-    service: str = "smartpark-api"
+    service: str = "parkvision-api"
     version: str
 
 

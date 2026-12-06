@@ -1,4 +1,4 @@
-# SmartPark AI
+# ParkVision — Real-Time Parking Occupancy Detection & Analytics
 
 ParkVision is a computer vision project for measuring parking occupancy from images, recordings, and live camera feeds.
 
@@ -24,17 +24,27 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 
 ## Technical Architecture
 
-Next.js reads FastAPI over HTTP. The future worker runs independently of browser requests and writes occupancy results to embedded SQLite. Components for future sprints appear in these diagrams as part of the target architecture.
+In Sprint 0, Next.js checks FastAPI over HTTP on each homepage request.
+
+```mermaid
+flowchart LR
+    B[Browser] --> WEB[Next.js]
+    WEB -->|GET /health| API[FastAPI]
+```
+
+The target architecture adds an inference worker that runs independently of browser requests and writes occupancy results to embedded SQLite.
 
 ```mermaid
 flowchart LR
     V["Images / MP4 / IP Webcam"] --> CV[OpenCV]
-    CV --> ROI[ROI Manager]
-    ROI --> AI[AI Engine]
-    AI --> OCC[Occupancy Engine]
-    OCC --> DB[(SQLite)]
-    DB --> API[FastAPI]
-    API --> WEB[Next.js]
+    subgraph Worker[Inference worker]
+        CV --> ROI[ROI Manager]
+        ROI --> AI[AI Engine]
+        AI --> OCC[Occupancy Engine]
+    end
+    OCC -->|Writes occupancy| DB[(SQLite)]
+    API[FastAPI] -->|Reads occupancy| DB
+    WEB[Next.js] -->|HTTP| API
 ```
 
 ## AI Model Strategy
@@ -45,7 +55,7 @@ Evaluate YOLO and Faster R-CNN vehicle boxes and Mask R-CNN instance masks with 
 flowchart TD
     C[COCO weights] --> D["YOLO / Faster R-CNN / Mask R-CNN"]
     I[ImageNet weights] --> R[ResNet18 transfer learning]
-    T[CNRPark+EXT training split] --> R
+    T["CNRPark+EXT training split"] --> R
     D --> B[Common PKLot validation benchmark]
     R --> B
     B --> G{Meets agreed criteria?}
@@ -84,7 +94,7 @@ Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Ale
 ```text
 apps/api/      FastAPI application
 apps/web/      Next.js homepage and server-side health check
-src/smartpark/ Python computer vision package
+src/parkvision/ Python computer vision package
 configs/       Example configuration contracts
 data/          Dataset layout
 models/        Local model artifact policy
@@ -111,11 +121,11 @@ npm --prefix apps/web ci
 Start one process per terminal.
 
 ```sh
-uv run --locked uvicorn smartpark_api.main:app --reload
+uv run --locked uvicorn parkvision_api.main:app --reload
 npm --prefix apps/web run dev
 ```
 
-Open [SmartPark AI](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/docs). The API serves its health response at [GET /health](http://127.0.0.1:8000/health). See [development](docs/development.md) for PowerShell, Linux, environment overrides, and optional GPU setup.
+Open [ParkVision](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/docs). The API serves its health response at [GET /health](http://127.0.0.1:8000/health). See [development](docs/development.md) for PowerShell, Linux, environment overrides, and optional GPU setup.
 
 ## Docker Deployment
 

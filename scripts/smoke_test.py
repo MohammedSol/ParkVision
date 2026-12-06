@@ -1,5 +1,6 @@
 import argparse
 import json
+from html import unescape
 from urllib.request import urlopen
 
 
@@ -11,15 +12,24 @@ def main() -> None:
 
     with urlopen(f"{args.api.rstrip('/')}/health", timeout=5) as response:
         health = json.load(response)
-    if health.get("status") != "ok" or health.get("service") != "smartpark-api":
+    version = health.get("version")
+    if (
+        health.get("status") != "ok"
+        or health.get("service") != "parkvision-api"
+        or not isinstance(version, str)
+        or not version
+    ):
         raise SystemExit(f"Unexpected API response: {health}")
 
     with urlopen(args.web, timeout=10) as response:
         html = response.read().decode("utf-8")
-    if 'data-backend-status="connected"' not in html or "SmartPark AI" not in html:
+    if 'data-backend-status="connected"' not in html:
         raise SystemExit("Homepage did not report a successful API connection")
+    title = "ParkVision — Real-Time Parking Occupancy Detection & Analytics"
+    if f"<title>{title}</title>" not in unescape(html):
+        raise SystemExit("Homepage did not render the official ParkVision title")
 
-    print(f"API {health['version']} and web-to-API connection verified")
+    print(f"ParkVision title, API {version}, and web-to-API connection verified")
 
 
 if __name__ == "__main__":

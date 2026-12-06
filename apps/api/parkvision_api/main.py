@@ -5,10 +5,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from smartpark_api.config import Settings
-from smartpark_api.routers import router
+from parkvision_api.config import Settings
+from parkvision_api.routers import router
 
-logger = logging.getLogger("uvicorn.error.smartpark")
+logger = logging.getLogger("uvicorn.error.parkvision")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -17,10 +17,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.setLevel(settings.log_level)
-        logger.info("Starting smartpark-api %s", app.version)
+        logger.info("Starting parkvision-api %s", app.version)
         yield
 
-    app = FastAPI(title="SmartPark AI API", version=settings.version, lifespan=lifespan)
+    app = FastAPI(
+        title="ParkVision — Real-Time Parking Occupancy Detection & Analytics",
+        version=settings.version,
+        lifespan=lifespan,
+    )
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"]
     )

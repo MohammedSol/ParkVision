@@ -1,5 +1,7 @@
 # Plan de développement de ParkVision
 
+**ParkVision — Real-Time Parking Occupancy Detection & Analytics**
+
 ## Contexte, problématique et objectifs
 
 L’équipe veut estimer automatiquement l’occupation de places à partir d’images, de vidéos et de flux IP Webcam. L’application doit distinguer FREE, OCCUPIED et UNKNOWN, présenter les informations en temps réel et conserver des historiques exploitables. La robustesse dépend des angles de vue, de l’éclairage, des occultations et de la stabilité du flux.
@@ -42,14 +44,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Dossier de travail et outils Python 3.11 / Node 24
 - **Tâches techniques** · Initialiser le monorepo et Git, empaqueter les modules, verrouiller les dépendances, configurer l’API, l’accueil, Docker et la CI.
-- **Modules** · apps/api, apps/web, src/smartpark, infra, .github
+- **Modules** · apps/api, apps/web, src/parkvision, infra, .github
 - **Fichiers ou composants** · pyproject.toml, uv.lock, package-lock.json, docker-compose.yml et rapport
 - **Entrées et sorties** · Variables d’environnement et requête HTTP → réponse de santé et accueil
 - **Tests unitaires** · Configuration Pydantic et import des paquets
 - **Tests d’intégration** · Routes, CORS et requête réelle Next.js → FastAPI
 - **Tests manuels** · Vérifier Swagger et les deux états de la page, puis tester Compose
-- **Commandes de validation** · uv run --locked pytest -q ; npm run build (dans apps/web) ; docker compose up --build --wait
-- **Acceptation** · `Deux routes métier d’infrastructure répondent HTTP 200, les deux états web sont vérifiés et les deux jobs CI passent`
+- **Commandes de validation** · `uv run --locked pytest -q`, `npm run build` (dans apps/web), `docker compose up --build --wait`
+- **Acceptation** · Deux routes métier d’infrastructure répondent HTTP 200, les deux états web sont vérifiés et les deux jobs CI passent
 - **Livrables** · Dépôt initial, locks, guide et rapport
 - **Passage de relais** · Ahmed récupère main après le tag et exécute les diagnostics avant de préparer ses fixtures.
 - **Tag attendu** · `sprint-00-ok`
@@ -62,14 +64,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 0 validé et smartphone de test disponible
 - **Tâches techniques** · Uniformiser les sources OpenCV, lire image et MP4, lire IP Webcam, horodater les frames, encadrer les tentatives de reconnexion et libérer les captures à l’arrêt.
-- **Modules** · smartpark.acquisition, configs
+- **Modules** · parkvision.acquisition, configs
 - **Fichiers ou composants** · Interface source, implémentations image/fichier/flux et tests
 - **Entrées et sorties** · Chemin ou URL → frames horodatées ou erreur de source identifiable
 - **Tests unitaires** · Fichier invalide, fin de vidéo, délai et arrêt
 - **Tests d’intégration** · Image et MP4 synthétiques, flux simulé et reconnexion
 - **Tests manuels** · Tester IP Webcam, interruption Wi-Fi et reprise
-- **Commandes de validation** · uv sync --locked --extra vision ; uv run --locked --extra vision pytest -q
-- **Acceptation** · `Une image produit une frame, un MP4 complet conserve l’ordre et une perte de flux déclenche une reconnexion bornée par la politique configurée`
+- **Commandes de validation** · `uv sync --locked --extra vision`, `uv run --locked --extra vision pytest -q`
+- **Acceptation** · Une image produit une frame, un MP4 complet conserve l’ordre et une perte de flux déclenche une reconnexion bornée par la politique configurée
 - **Livrables** · Acquisition documentée et rapport
 - **Passage de relais** · Farah reçoit le contrat de frame et une image de référence avec sa résolution.
 - **Tag attendu** · `sprint-01-ok`
@@ -82,14 +84,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 1 validé et frames disponibles
 - **Tâches techniques** · Définir les polygones et leurs identifiants, valider bornes, non-colinéarité, auto-intersection, doublons et résolution, sérialiser en JSON, recharger et tracer les contours.
-- **Modules** · smartpark.roi, configs
+- **Modules** · parkvision.roi, configs
 - **Fichiers ou composants** · Schéma JSON par caméra, validation, persistance et visualisation
 - **Entrées et sorties** · Frame, résolution et points → ROI validées et image annotée
 - **Tests unitaires** · Géométrie invalide, bornes, identifiants et résolution
 - **Tests d’intégration** · Sauvegarde JSON puis relecture et rendu
 - **Tests manuels** · Comparer le tracé à des places visibles et vérifier un changement de résolution
-- **Commandes de validation** · uv run --locked --extra vision pytest -q
-- **Acceptation** · `Relecture préserve chaque identifiant et chaque sommet, les polygones invalides sont rejetés`
+- **Commandes de validation** · `uv run --locked --extra vision pytest -q`
+- **Acceptation** · Relecture préserve chaque identifiant et chaque sommet, les polygones invalides sont rejetés
 - **Livrables** · Exemple JSON vérifié et rapport
 - **Passage de relais** · Mohammed reçoit le format ROI, la convention des pixels et les images de test.
 - **Tag attendu** · `sprint-02-ok`
@@ -102,14 +104,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 2 validé et accès aux poids officiels
 - **Tâches techniques** · Standardiser boxes, classes, scores et masques optionnels, filtrer les classes de véhicules COCO, intégrer YOLO, Faster R-CNN et Mask R-CNN, libérer chaque modèle avant de charger le suivant.
-- **Modules** · smartpark.models et smartpark.common
+- **Modules** · parkvision.models et parkvision.common
 - **Fichiers ou composants** · Adaptateurs, protocole Detection et script d’inférence
 - **Entrées et sorties** · Frame et cible CPU/GPU → détections en coordonnées de l’image
 - **Tests unitaires** · Normalisation, seuils et conversion des masques
 - **Tests d’intégration** · Inférence successive des trois adaptateurs
 - **Tests manuels** · Tester CPU, puis RTX 4050 séparément si disponible
-- **Commandes de validation** · uv run --locked --extra vision --extra cpu pytest -q
-- **Acceptation** · `Trois modèles produisent le même contrat et sont chargés successivement`
+- **Commandes de validation** · `uv run --locked --extra vision --extra cpu pytest -q`
+- **Acceptation** · Trois modèles produisent le même contrat et sont chargés successivement
 - **Livrables** · Adaptateurs, provenance des poids et rapport
 - **Passage de relais** · Ahmed réutilise les conventions d’image et le protocole de mesure.
 - **Tag attendu** · `sprint-03-ok`
@@ -122,14 +124,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 3 validé, accès et conditions d’utilisation vérifiés
 - **Tâches techniques** · Préparer les manifestes CNRPark+EXT et PKLot et des partitions par groupe. Initialiser ResNet18 ImageNet, geler le backbone en conservant les statistiques BatchNorm, entraîner la tête, journaliser paramètres, métriques et artefacts avec MLflow.
-- **Modules** · smartpark.models.resnet18, smartpark.evaluation, experiments
+- **Modules** · parkvision.models.resnet18, parkvision.evaluation, experiments
 - **Fichiers ou composants** · Manifestes, scripts de préparation et d’entraînement, checkpoint et journal MLflow
 - **Entrées et sorties** · Crops, classes et partitions → classifieur et probabilités FREE/OCCUPIED
 - **Tests unitaires** · Groupes disjoints, labels, augmentation et gel du backbone
 - **Tests d’intégration** · Mini-entraînement, sauvegarde et inférence après rechargement
 - **Tests manuels** · Auditer les classes, quelques crops et un run MLflow
-- **Commandes de validation** · uv run --locked --extra vision --extra cpu --extra training pytest -q
-- **Acceptation** · `Zéro groupe commun entre partitions, tête entraînée et checkpoint rechargeable`
+- **Commandes de validation** · `uv run --locked --extra vision --extra cpu --extra training pytest -q`
+- **Acceptation** · Zéro groupe commun entre partitions, tête entraînée et checkpoint rechargeable
 - **Livrables** · Manifestes, instructions de reproduction et rapport
 - **Passage de relais** · Farah reçoit les sorties de classification, la normalisation et la correspondance des classes.
 - **Tag attendu** · `sprint-04-ok`
@@ -142,14 +144,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 4 validé et quatre contrats de sortie disponibles
 - **Tâches techniques** · Associer véhicules et ROI par intersection, utiliser les masques lorsqu’ils existent, intégrer les probabilités ResNet18, appliquer seuils et validation temporelle, gérer interruptions et calculer le taux sur les places connues.
-- **Modules** · smartpark.occupancy, smartpark.roi
+- **Modules** · parkvision.occupancy, parkvision.roi
 - **Fichiers ou composants** · Moteur, politique d’incertitude et tests temporels
 - **Entrées et sorties** · ROI, détections ou probabilités, temps → FREE, OCCUPIED, UNKNOWN et agrégat
 - **Tests unitaires** · Chevauchement, occultation, absence et ratio sans place connue
 - **Tests d’intégration** · Transitions sur séquences synthétiques et rupture de capture
 - **Tests manuels** · Contrôler visuellement des transitions sur une courte vidéo
-- **Commandes de validation** · uv run --locked --extra vision pytest -q
-- **Acceptation** · `Les interruptions conduisent à UNKNOWN selon la politique et les transitions respectent les durées configurées`
+- **Commandes de validation** · `uv run --locked --extra vision pytest -q`
+- **Acceptation** · Les interruptions conduisent à UNKNOWN selon la politique et les transitions respectent les durées configurées
 - **Livrables** · Contrat d’occupation, seuils initiaux et rapport
 - **Passage de relais** · Mohammed reçoit les quatre pipelines et les paramètres à faire varier sur la validation.
 - **Tag attendu** · `sprint-05-ok`
@@ -162,14 +164,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 5 validé, manifeste commun et test final isolé
 - **Tâches techniques** · Fixer protocole et critères de qualité/latence, comparer les quatre pipelines sur la même validation, optimiser les seuils, essayer un fine-tuning ciblé uniquement si nécessaire, verrouiller le candidat puis exécuter le test final indépendant.
-- **Modules** · smartpark.evaluation, experiments, configs/models.yaml
+- **Modules** · parkvision.evaluation, experiments, configs/models.yaml
 - **Fichiers ou composants** · Runner, tableaux, matrices, manifeste et justification
 - **Entrées et sorties** · Frames, labels, pipelines et matériel → métriques et modèle par défaut
 - **Tests unitaires** · Métriques, UNKNOWN, chronométrage et partitions
 - **Tests d’intégration** · Benchmark miniature reproductible pour les quatre pipelines
 - **Tests manuels** · Mesurer FPS, latence et mémoire sur le matériel cible après warm-up
-- **Commandes de validation** · uv run --locked --extra vision --extra cpu --extra training pytest -q
-- **Acceptation** · `Quatre résultats comparables sur la validation, critères et seuils figés avant le test, un seul défaut configuré et résultats avant/après si adaptation`
+- **Commandes de validation** · `uv run --locked --extra vision --extra cpu --extra training pytest -q`
+- **Acceptation** · Quatre résultats comparables sur la validation, critères et seuils figés avant le test, un seul défaut configuré et résultats avant/après si adaptation
 - **Livrables** · Rapport scientifique et métadonnées de reproduction
 - **Passage de relais** · Ahmed reçoit le modèle choisi, son checkpoint, les seuils, les limites et les coûts mesurés.
 - **Tag attendu** · `sprint-06-ok`
@@ -182,14 +184,14 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 - **Prérequis** · Sprint 6 validé et modèle sélectionné
 - **Tâches techniques** · Créer schémas SQLAlchemy et migrations Alembic, enregistrer historique et agrégats, isoler l’inférence dans un worker, exposer les contrats API et documenter le transport des images et états.
-- **Modules** · smartpark.storage, smartpark.analytics, smartpark.inference, apps/api
+- **Modules** · parkvision.storage, parkvision.analytics, parkvision.inference, apps/api
 - **Fichiers ou composants** · Migrations, worker, endpoints et OpenAPI
 - **Entrées et sorties** · Flux configuré → données persistées et réponse HTTP
 - **Tests unitaires** · Validation, agrégats et erreurs de persistance
 - **Tests d’intégration** · Migration d’une base vide, redémarrage et pipeline avec source contrôlée
 - **Tests manuels** · Tester arrêt caméra, reprise et historique via Swagger
-- **Commandes de validation** · uv run --locked pytest -q ; uv run --locked alembic upgrade head
-- **Acceptation** · `Une base vierge migre, l’historique survit au redémarrage et les appels web laissent le worker indépendant`
+- **Commandes de validation** · `uv run --locked pytest -q`, `uv run --locked alembic upgrade head`
+- **Acceptation** · Une base vierge migre, l’historique survit au redémarrage et les appels web laissent le worker indépendant
 - **Livrables** · Contrat API versionné, migrations, procédure et rapport
 - **Passage de relais** · Farah reçoit OpenAPI, exemples de réponses, codes d’erreur et protocole de transmission.
 - **Tag attendu** · `sprint-07-ok`
@@ -208,8 +210,8 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 - **Tests unitaires** · Rendu des composants et gestion des erreurs
 - **Tests d’intégration** · Navigation et scénarios end-to-end avec backend réel
 - **Tests manuels** · Démonstration collective incluant perte et reprise caméra
-- **Commandes de validation** · npm ci ; npm run lint ; npm run typecheck ; npm run build (dans apps/web)
-- **Acceptation** · `Cinq écrans navigables, données affichées depuis l’API, reprise vérifiée et validation collective`
+- **Commandes de validation** · `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build` (dans apps/web)
+- **Acceptation** · Cinq écrans navigables, données affichées depuis l’API, reprise vérifiée et validation collective
 - **Livrables** · Dashboard, documentation de démonstration et rapport
 - **Passage de relais** · Effectuer la validation collective, publier sprint-08-ok après CI verte et préparer v1.0.0.
 - **Tag attendu** · `sprint-08-ok`

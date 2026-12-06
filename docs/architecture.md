@@ -1,10 +1,10 @@
 # Architecture
 
-ParkVision est le nom du projet. L’interface publique utilise SmartPark AI, et l’identifiant du service reste `smartpark-api`.
+**ParkVision — Real-Time Parking Occupancy Detection & Analytics** utilise `parkvision-api` comme identifiant HTTP du service.
 
 ## Sprint 0
 
-Le paquet Python installe `smartpark` et `smartpark_api` via Hatch. Le backend charge sa configuration depuis l’environnement, démarre via le lifespan FastAPI et expose `/` et `/health` ainsi que Swagger et OpenAPI. Next.js interroge `/health` à chaque rendu serveur avec un délai maximal de 2,5 s. Le navigateur reçoit le résultat dans la page.
+Le paquet Python installe `parkvision` et `parkvision_api` via Hatch. Le backend charge sa configuration depuis l’environnement, démarre via le lifespan FastAPI et expose `/` et `/health` ainsi que Swagger et OpenAPI. Next.js interroge `/health` à chaque rendu serveur avec un délai maximal de 2,5 s. Le navigateur reçoit le résultat dans la page.
 
 ```mermaid
 flowchart LR

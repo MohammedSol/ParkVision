@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from smartpark_api.schemas import Health, ServiceInfo
+from parkvision_api.schemas import Health, ServiceInfo
 
 router = APIRouter()
 

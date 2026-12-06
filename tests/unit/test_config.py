@@ -1,4 +1,4 @@
-from smartpark_api.config import Settings
+from parkvision_api.config import Settings
 
 
 def test_environment_configuration(monkeypatch):

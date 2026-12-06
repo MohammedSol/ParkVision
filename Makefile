@@ -5,7 +5,7 @@ install:
 	npm --prefix apps/web ci
 
 api:
-	uv run --locked uvicorn smartpark_api.main:app --reload
+	uv run --locked uvicorn parkvision_api.main:app --reload
 
 web:
 	npm --prefix apps/web run dev
