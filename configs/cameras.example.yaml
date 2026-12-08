@@ -1,4 +1,6 @@
-# Example contract for Sprint 1.
+# Example contract for Sprint 1. Set the URL outside version control.
 cameras:
   - id: demo-camera
-    source: http://192.0.2.10:8080/video
+    source: ${PARKVISION_CAMERA_URL}
+    reconnect_attempts: 3
+    reconnect_delay_seconds: 1.0

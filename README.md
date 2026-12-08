@@ -18,9 +18,9 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 
 | Status | Scope |
 | --- | --- |
-| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration |
-| In Progress | Sprint 0 review and publication workflow |
-| Planned | Image, MP4 and IP Webcam acquisition, ROI editor, inference, occupancy history and statistics, and model benchmark |
+| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, and Sprint 1 OpenCV acquisition |
+| In Progress | Sprint 1 manual IP Webcam validation |
+| Planned | ROI editor, inference, occupancy history and statistics, and model benchmark |
 
 ## Technical Architecture
 
@@ -94,8 +94,8 @@ Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Ale
 ```text
 apps/api/      FastAPI application
 apps/web/      Next.js homepage and server-side health check
-src/parkvision/ Python computer vision package
-configs/       Example configuration contracts
+src/parkvision/ Python computer vision package (including OpenCV acquisition)
+configs/       Example configuration contracts, including camera URLs
 data/          Dataset layout
 models/        Local model artifact policy
 experiments/   Experiment tracking policy
@@ -134,9 +134,29 @@ docker compose up --build --wait
 uv run --locked python scripts/smoke_test.py
 ```
 
+## Sprint 1 acquisition
+
+The acquisition layer exposes `FrameSource`, `ImageSource`, `VideoFileSource` and `IpWebcamSource` from `parkvision.acquisition`. Every frame is an 8-bit NumPy array in BGR order with a UTC timestamp, source ID, zero-based index, resolution and source metadata. Image sources yield one frame; video files stop cleanly at end-of-file; IP Webcam streams retry a bounded number of times after an unavailable connection or interrupted read.
+
+Set the IP Webcam URL outside Git, for example in PowerShell:
+
+```powershell
+$env:PARKVISION_CAMERA_URL = "http://<phone-ip>:8080/video"
+```
+
+The example camera contract is in `configs/cameras.example.yaml`. To display an image, MP4 or configured stream:
+
+```powershell
+uv run --locked --extra vision python scripts/demo_acquisition.py data/samples/reference.png --kind image
+uv run --locked --extra vision python scripts/demo_acquisition.py path/to/video.mp4 --kind video
+uv run --locked --extra vision python scripts/demo_acquisition.py $env:PARKVISION_CAMERA_URL --kind ip
+```
+
+Press `q` to stop the window. Add `--headless` to inspect frame metadata without a GUI and `--max-frames N` to limit playback.
+
 ## Testing and Code Quality
 
-Run `make check` or the commands in [testing](docs/testing.md). Run the HTTP smoke test after starting both services. CI checks Python and the frontend in separate jobs on pushes to `main` and manual runs.
+Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 tests use synthetic images, an MP4 and fake captures; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
 
 ## Development Roadmap
 

@@ -19,10 +19,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.9"
-      - run: uv sync --locked
-      - run: uv run --locked ruff check .
-      - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest -q
+      - run: uv sync --locked --extra vision
+      - run: uv run --locked --extra vision ruff check .
+      - run: uv run --locked --extra vision ruff format --check .
+      - run: uv run --locked --extra vision pytest -q
 
   frontend:
     runs-on: ubuntu-latest

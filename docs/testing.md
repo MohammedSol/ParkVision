@@ -3,10 +3,10 @@
 Les tests unitaires vérifient la configuration. Les tests d’intégration exécutent le cycle de vie FastAPI et envoient des requêtes via le transport ASGI de HTTPX pour vérifier le contrat JSON et CORS. Une vérification d’import couvre les paquets installés. Aucun matériel ou média externe n’est requis pour ces tests.
 
 ```powershell
-uv sync --locked
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked pytest -q
+uv sync --locked --extra vision
+uv run --locked --extra vision ruff check .
+uv run --locked --extra vision ruff format --check .
+uv run --locked --extra vision pytest -q
 npm.cmd --prefix apps/web ci
 npm.cmd --prefix apps/web run lint
 npm.cmd --prefix apps/web run typecheck
@@ -14,5 +14,24 @@ npm.cmd --prefix apps/web run build
 ```
 
 Sur Linux, utiliser `npm` ou `make check`. Vérifier l’accueil avec les deux services actifs via `uv run --locked python scripts/smoke_test.py`. Arrêter uniquement l’API, actualiser le web et vérifier le message « Backend indisponible ». Relancer l’API et confirmer le retour au statut connecté. Vérifier Swagger sur `http://127.0.0.1:8000/docs`.
+
+## Acquisition Sprint 1
+
+Les tests automatisés créent une image et un MP4 temporaires, puis simulent les captures IP Webcam. Ils couvrent image valide/inexistante, ordre et fin de MP4, interruption, reconnexion bornée et libération des ressources.
+
+```powershell
+uv run --locked --extra vision pytest tests/unit/test_acquisition.py -q
+uv run --locked --extra vision python scripts/demo_acquisition.py data/samples/reference.png --kind image
+uv run --locked --extra vision python scripts/demo_acquisition.py path/to/video.mp4 --kind video
+```
+
+Pour le test manuel IP Webcam :
+
+1. Installer une application IP Webcam sur le smartphone, démarrer le serveur et laisser le téléphone et le PC sur le même réseau Wi-Fi.
+2. Relever l’URL vidéo affichée par l’application, généralement `http://<phone-ip>:<port>/video`, sans l’ajouter à Git.
+3. Dans PowerShell, définir `$env:PARKVISION_CAMERA_URL` avec cette URL, puis lancer `uv run --locked --extra vision python scripts/demo_acquisition.py $env:PARKVISION_CAMERA_URL --kind ip`.
+4. Vérifier que les indices et horodatages avancent. Couper le Wi-Fi du téléphone ou arrêter le serveur, puis vérifier les tentatives de reconnexion bornées. Rétablir le flux et vérifier la reprise ; arrêter avec `q`.
+
+Ce test IP Webcam est manuel et n’est pas déclaré réussi dans le rapport tant qu’il n’a pas été exécuté sur le téléphone.
 
 Sur Docker, vérifier `docker compose config --quiet`, puis `docker compose up --build --wait`, `docker compose ps` et le même test HTTP. Les vérifications avec caméra, flux IP Webcam, modèles et GPU relèvent des sprints concernés.

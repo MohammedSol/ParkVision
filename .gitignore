@@ -26,6 +26,7 @@ next-env.d.ts
 !/data/samples/
 /data/samples/*
 !/data/samples/README.md
+!/data/samples/reference.png
 /models/*
 !/models/README.md
 /experiments/*

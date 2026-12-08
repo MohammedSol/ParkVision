@@ -38,4 +38,10 @@ flowchart LR
 | evaluation, analytics | Benchmark hors ligne et agrégats |
 | storage | Persistance SQLite, transactions, SQLAlchemy et migrations |
 
+### Acquisition Sprint 1
+
+`parkvision.acquisition` fournit une interface `FrameSource` et trois implémentations OpenCV : `ImageSource`, `VideoFileSource` et `IpWebcamSource`. Les images locales produisent une seule frame, les fichiers vidéo s’arrêtent à la fin du fichier et les flux IP réouvrent la capture avec un nombre de tentatives configuré. Chaque capture est libérée dans un bloc `finally`.
+
+Le contrat `Frame` contient une image NumPy `uint8` en BGR, une date UTC timezone-aware, un identifiant de source, un index démarrant à zéro et des métadonnées de type de source et de résolution. Cette convention est l’entrée attendue du Sprint 2. Les URLs de caméra sont injectées via configuration ou variable d’environnement ; aucune adresse personnelle n’est versionnée.
+
 Les contrats seront introduits aux sprints concernés. Les fichiers `configs/` documentent les contrats prévisionnels. Le frontend utilisera exclusivement HTTP. Le choix de transmission des images annotées relève du Sprint 7. Les écrans du Sprint 8 seront Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings.
