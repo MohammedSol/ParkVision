@@ -18,9 +18,9 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 
 | Status | Scope |
 | --- | --- |
-| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, and Sprint 2 ROI validation |
-| In Progress | Sprint 2 manual ROI overlay validation |
-| Planned | Inference, occupancy history and statistics, and model benchmark |
+| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, Sprint 2 ROI validation, and Sprint 3 detector contracts |
+| In Progress | Sprint 3 CPU model-weight validation |
+| Planned | ResNet18 training, occupancy history and statistics, and model benchmark |
 
 ## Technical Architecture
 
@@ -164,9 +164,22 @@ uv run --locked --extra vision pytest tests/unit/test_roi.py -q
 
 The JSON contract uses `camera_id`, `resolution.width`, `resolution.height`, and `rois[].points`. Keep the ROI resolution equal to the source frame resolution; rescaling belongs to a later calibration step.
 
+## Sprint 3 detectors
+
+`parkvision.common` exposes a shared `Detection` contract with an `xyxy` box, COCO class, confidence score and optional boolean mask. `parkvision.models` adapts YOLO, Faster R-CNN and Mask R-CNN outputs, filters COCO vehicle classes and releases models explicitly before the next one is loaded. Heavy dependencies and weights are loaded only when a detector is constructed.
+
+Normalization tests run without Torch, Ultralytics or downloaded weights. Real CPU inference uses the optional CPU profile and the [detect_video.py](scripts/detect_video.py) script:
+
+```powershell
+uv sync --locked --extra vision --extra cpu
+uv run --locked --extra vision --extra cpu python scripts/detect_video.py data/raw/parking_test.mp4 --model yolo --weights path/to/yolo.pt --max-frames 100
+```
+
+Use `--model faster-rcnn` or `--model mask-rcnn` with the corresponding local COCO weights. Add `--headless` to print counts without opening a window. Do not put model weights in Git.
+
 ## Testing and Code Quality
 
-Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 and Sprint 2 tests use synthetic images, an MP4, fake captures and synthetic polygons; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
+Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 through Sprint 3 tests use synthetic images, an MP4, fake captures, synthetic polygons and fake model outputs; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
 
 ## Development Roadmap
 

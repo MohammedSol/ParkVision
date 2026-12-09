@@ -45,4 +45,24 @@ uv run --locked --extra vision pytest -q
 
 Pour la validation manuelle, charger [parking_spaces.example.json](../configs/parking_spaces.example.json), comparer la résolution à une frame acquise, puis vérifier visuellement que chaque contour recouvre la place correspondante. Toute résolution différente doit être corrigée avant de transmettre le fichier au Sprint 3.
 
+## Détecteurs Sprint 3
+
+Les tests de détection utilisent des sorties simulées et vérifient le contrat commun, le seuil de confiance, le filtrage des classes véhicule, le clipping aux dimensions de l’image, la conversion des masques et la libération successive des trois adaptateurs.
+
+```powershell
+uv sync --locked --extra vision --extra cpu
+uv run --locked --extra vision --extra cpu ruff check .
+uv run --locked --extra vision --extra cpu ruff format --check .
+uv run --locked --extra vision --extra cpu pytest -q
+```
+
+Aucun poids n’est téléchargé par les tests. Pour un test manuel avec un poids local :
+
+```powershell
+uv run --locked --extra vision --extra cpu python scripts/detect_video.py `
+  data/raw/parking_test.mp4 --model yolo --weights path/to/yolo.pt --max-frames 100
+```
+
+Remplacer `yolo` par `faster-rcnn` ou `mask-rcnn` selon l’adaptateur et fournir un poids COCO compatible. Tester CPU puis CUDA séparément uniquement avec un environnement correspondant (`--extra cuda`). Ne pas versionner les poids.
+
 Sur Docker, vérifier `docker compose config --quiet`, puis `docker compose up --build --wait`, `docker compose ps` et le même test HTTP. Les vérifications avec caméra, flux IP Webcam, modèles et GPU relèvent des sprints concernés.

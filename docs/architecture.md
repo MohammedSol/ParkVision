@@ -48,4 +48,8 @@ Le contrat `Frame` contient une image NumPy `uint8` en BGR, une date UTC timezon
 
 `parkvision.roi` valide des polygones nommés dans la résolution de la caméra. `RoiSet` rejette les identifiants vides ou dupliqués, les sommets répétés, les polygones colinéaires ou auto-intersectés et les sommets hors image. Le document JSON conserve `camera_id`, la résolution et chaque sommet dans son ordre d’origine. `draw_rois()` rend une copie BGR annotée et vérifie que la résolution de la frame correspond au contrat.
 
+### Détecteurs Sprint 3
+
+`parkvision.common.Detection` est le contrat commun des boxes `(x1, y1, x2, y2)`, classes COCO, scores et masques booléens optionnels. Les adaptateurs `YOLODetector`, `FasterRCNNDetector` et `MaskRCNNDetector` normalisent leurs sorties et filtrent les classes véhicule. Les poids et imports lourds restent paresseux ; chaque adaptateur expose `close()` et doit être libéré avant de charger le suivant.
+
 Les contrats seront introduits aux sprints concernés. Les fichiers `configs/` documentent les contrats prévisionnels. Le frontend utilisera exclusivement HTTP. Le choix de transmission des images annotées relève du Sprint 7. Les écrans du Sprint 8 seront Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings.
