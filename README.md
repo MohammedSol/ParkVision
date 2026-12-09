@@ -18,9 +18,9 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 
 | Status | Scope |
 | --- | --- |
-| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, and Sprint 1 OpenCV acquisition |
-| In Progress | Sprint 1 manual IP Webcam validation |
-| Planned | ROI editor, inference, occupancy history and statistics, and model benchmark |
+| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, and Sprint 2 ROI validation |
+| In Progress | Sprint 2 manual ROI overlay validation |
+| Planned | Inference, occupancy history and statistics, and model benchmark |
 
 ## Technical Architecture
 
@@ -154,9 +154,19 @@ uv run --locked --extra vision python scripts/demo_acquisition.py $env:PARKVISIO
 
 Press `q` to stop the window. Add `--headless` to inspect frame metadata without a GUI and `--max-frames N` to limit playback.
 
+## Sprint 2 ROI Manager
+
+The ROI manager in `parkvision.roi` validates named parking-space polygons against a camera resolution. It rejects empty or duplicate IDs, repeated points, collinear polygons, self-intersections and out-of-bounds coordinates. Validated ROI sets can be saved to and loaded from JSON, then rendered as labeled BGR contours without modifying the input frame. The contract example is [configs/parking_spaces.example.json](configs/parking_spaces.example.json).
+
+```powershell
+uv run --locked --extra vision pytest tests/unit/test_roi.py -q
+```
+
+The JSON contract uses `camera_id`, `resolution.width`, `resolution.height`, and `rois[].points`. Keep the ROI resolution equal to the source frame resolution; rescaling belongs to a later calibration step.
+
 ## Testing and Code Quality
 
-Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 tests use synthetic images, an MP4 and fake captures; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
+Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 and Sprint 2 tests use synthetic images, an MP4, fake captures and synthetic polygons; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
 
 ## Development Roadmap
 

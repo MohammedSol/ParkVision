@@ -44,4 +44,8 @@ flowchart LR
 
 Le contrat `Frame` contient une image NumPy `uint8` en BGR, une date UTC timezone-aware, un identifiant de source, un index démarrant à zéro et des métadonnées de type de source et de résolution. Cette convention est l’entrée attendue du Sprint 2. Les URLs de caméra sont injectées via configuration ou variable d’environnement ; aucune adresse personnelle n’est versionnée.
 
+### ROI Manager Sprint 2
+
+`parkvision.roi` valide des polygones nommés dans la résolution de la caméra. `RoiSet` rejette les identifiants vides ou dupliqués, les sommets répétés, les polygones colinéaires ou auto-intersectés et les sommets hors image. Le document JSON conserve `camera_id`, la résolution et chaque sommet dans son ordre d’origine. `draw_rois()` rend une copie BGR annotée et vérifie que la résolution de la frame correspond au contrat.
+
 Les contrats seront introduits aux sprints concernés. Les fichiers `configs/` documentent les contrats prévisionnels. Le frontend utilisera exclusivement HTTP. Le choix de transmission des images annotées relève du Sprint 7. Les écrans du Sprint 8 seront Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings.

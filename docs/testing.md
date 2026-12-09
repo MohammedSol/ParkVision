@@ -34,4 +34,15 @@ Pour le test manuel IP Webcam :
 
 Ce test IP Webcam est manuel et n’est pas déclaré réussi dans le rapport tant qu’il n’a pas été exécuté sur le téléphone.
 
+## ROI Manager Sprint 2
+
+Les tests ROI utilisent des polygones et des frames synthétiques. Ils couvrent la persistance JSON, les identifiants, la résolution, les bornes, les doublons, la colinéarité, l’auto-intersection et le rendu sans mutation de la frame originale.
+
+```powershell
+uv run --locked --extra vision pytest tests/unit/test_roi.py -q
+uv run --locked --extra vision pytest -q
+```
+
+Pour la validation manuelle, charger [parking_spaces.example.json](../configs/parking_spaces.example.json), comparer la résolution à une frame acquise, puis vérifier visuellement que chaque contour recouvre la place correspondante. Toute résolution différente doit être corrigée avant de transmettre le fichier au Sprint 3.
+
 Sur Docker, vérifier `docker compose config --quiet`, puis `docker compose up --build --wait`, `docker compose ps` et le même test HTTP. Les vérifications avec caméra, flux IP Webcam, modèles et GPU relèvent des sprints concernés.

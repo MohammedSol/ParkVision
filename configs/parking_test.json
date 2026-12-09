@@ -1,0 +1,13 @@
+{
+  "camera_id": "demo-camera",
+  "resolution": {
+    "width": 640,
+    "height": 360
+  },
+  "rois": [
+    {
+      "id": "A01",
+      "points": [[70, 80], [170, 80], [170, 300], [70, 300]]
+    }
+  ]
+}
