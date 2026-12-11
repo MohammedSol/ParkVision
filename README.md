@@ -18,9 +18,9 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 
 | Status | Scope |
 | --- | --- |
-| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, Sprint 2 ROI validation, and Sprint 3 detector contracts |
-| In Progress | Sprint 3 CPU model-weight validation |
-| Planned | ResNet18 training, occupancy history and statistics, and model benchmark |
+| Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, Sprint 2 ROI validation, Sprint 3 detector contracts, and Sprint 4 dataset/ResNet18 scaffolding |
+| In Progress | Sprint 4 validation with CNRPark+EXT and PKLot data |
+| Planned | Occupancy history and statistics, and model benchmark |
 
 ## Technical Architecture
 
@@ -177,9 +177,29 @@ uv run --locked --extra vision --extra cpu python scripts/detect_video.py data/r
 
 Use `--model faster-rcnn` or `--model mask-rcnn` with the corresponding local COCO weights. Add `--headless` to print counts without opening a window. Do not put model weights in Git.
 
+## Sprint 4 datasets and ResNet18
+
+`parkvision.evaluation` stores crop manifests with camera, session, ROI, timestamp and `FREE`/`OCCUPIED` labels. `split_records()` assigns complete camera/session groups to train, validation and test without crossing partitions. `parkvision.models.ResNet18Classifier` provides ImageNet-compatible ResNet18 inference, while `train_resnet18()` freezes the backbone and trains the binary head. Checkpoints can be reloaded with `ResNet18Classifier.from_checkpoint()`.
+
+Prepare a CNRPark+EXT split manifest from its CSV and the two extracted patch archives, then train with the CPU and training profiles:
+
+```powershell
+uv run --locked --extra vision python scripts/prepare_cnrpark_manifest.py `
+  C:\Users\HP\Downloads\CNRPark+EXT.csv `
+  C:\Users\HP\Desktop\ParkVision\.local\datasets\cnrpark-patches `
+  data/processed/cnrpark-ext-split.json `
+  --cnr-ext-root C:\Users\HP\Desktop\ParkVision\.local\datasets\cnr-ext-patches
+
+uv run --locked --extra vision --extra cpu --extra training python scripts/train_resnet18.py `
+  data/processed/cnrpark-ext-split.json `
+  --output models/resnet18-occupancy.ckpt
+```
+
+Datasets remain outside Git. Record their source version, usage conditions and group definition before training.
+
 ## Testing and Code Quality
 
-Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 through Sprint 3 tests use synthetic images, an MP4, fake captures, synthetic polygons and fake model outputs; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
+Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 through Sprint 4 unit tests use synthetic images, an MP4, fake captures, synthetic polygons, fake model outputs and manifest fixtures; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
 
 ## Development Roadmap
 

@@ -52,4 +52,10 @@ Le contrat `Frame` contient une image NumPy `uint8` en BGR, une date UTC timezon
 
 `parkvision.common.Detection` est le contrat commun des boxes `(x1, y1, x2, y2)`, classes COCO, scores et masques booléens optionnels. Les adaptateurs `YOLODetector`, `FasterRCNNDetector` et `MaskRCNNDetector` normalisent leurs sorties et filtrent les classes véhicule. Les poids et imports lourds restent paresseux ; chaque adaptateur expose `close()` et doit être libéré avant de charger le suivant.
 
+### Datasets et ResNet18 Sprint 4
+
+`parkvision.evaluation` définit `DatasetRecord` et un manifeste JSON versionné. Chaque entrée relie un crop à une caméra, une session, une ROI, une classe `FREE` ou `OCCUPIED` et un groupe de partition. `split_records()` mélange les groupes de façon déterministe et affecte chaque groupe à une seule partition train/validation/test afin d’éviter les fuites entre séquences.
+
+`parkvision.models.ResNet18Classifier` expose les probabilités dans l’ordre stable `FREE`, `OCCUPIED`. `build_resnet18_for_training()` initialise ResNet18 avec les poids ImageNet, gèle le backbone, conserve les statistiques BatchNorm en mode évaluation et remplace la tête par une sortie binaire. `train_resnet18()` sauvegarde un checkpoint re-chargeable et peut journaliser les paramètres, métriques et artefacts avec MLflow. Les datasets et checkpoints restent hors Git.
+
 Les contrats seront introduits aux sprints concernés. Les fichiers `configs/` documentent les contrats prévisionnels. Le frontend utilisera exclusivement HTTP. Le choix de transmission des images annotées relève du Sprint 7. Les écrans du Sprint 8 seront Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings.

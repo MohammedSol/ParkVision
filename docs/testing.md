@@ -65,4 +65,23 @@ uv run --locked --extra vision --extra cpu python scripts/detect_video.py `
 
 Remplacer `yolo` par `faster-rcnn` ou `mask-rcnn` selon l’adaptateur et fournir un poids COCO compatible. Tester CPU puis CUDA séparément uniquement avec un environnement correspondant (`--extra cuda`). Ne pas versionner les poids.
 
+## Datasets et ResNet18 Sprint 4
+
+Les manifestes JSON utilisent les champs `path`, `camera_id`, `session_id`, `roi_id`, `label`, `timestamp` et éventuellement `group` et `split`. Les labels acceptés sont `FREE` et `OCCUPIED`. Les partitions sont faites au niveau du groupe, jamais au niveau d’une image isolée.
+
+```powershell
+uv run --locked --extra vision python scripts/prepare_cnrpark_manifest.py `
+  C:\Users\HP\Downloads\CNRPark+EXT.csv `
+  C:\Users\HP\Desktop\ParkVision\.local\datasets\cnrpark-patches `
+  data/processed/cnrpark-ext-split.json `
+  --cnr-ext-root C:\Users\HP\Desktop\ParkVision\.local\datasets\cnr-ext-patches
+
+uv run --locked --extra vision --extra cpu --extra training pytest -q
+uv run --locked --extra vision --extra cpu --extra training python scripts/train_resnet18.py `
+  data/processed/cnrpark-ext-split.json `
+  --output models/resnet18-occupancy.ckpt
+```
+
+Avant un entraînement réel, vérifier la source officielle, les conditions d’utilisation, la qualité des labels, les doublons et l’absence de groupes communs entre partitions. Le run d’entraînement réel et MLflow nécessitent les datasets ; les tests automatisés utilisent uniquement des contrats et modèles synthétiques.
+
 Sur Docker, vérifier `docker compose config --quiet`, puis `docker compose up --build --wait`, `docker compose ps` et le même test HTTP. Les vérifications avec caméra, flux IP Webcam, modèles et GPU relèvent des sprints concernés.
