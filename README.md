@@ -19,8 +19,9 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 | Status | Scope |
 | --- | --- |
 | Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, Sprint 2 ROI validation, Sprint 3 detector contracts, and Sprint 4 dataset/ResNet18 scaffolding |
-| In Progress | Sprint 4 validation with CNRPark+EXT and PKLot data |
-| Planned | Occupancy history and statistics, and model benchmark |
+| In Progress | Sprint 6 benchmark protocol; real PKLot data and final model selection remain |
+| Implemented | Sprint 5 occupancy association and temporal validation |
+| Planned | Occupancy history and statistics, backend storage and dashboard |
 
 ## Technical Architecture
 
@@ -196,6 +197,38 @@ uv run --locked --extra vision --extra cpu --extra training python scripts/train
 ```
 
 Datasets remain outside Git. Record their source version, usage conditions and group definition before training.
+
+## Sprint 5 Occupancy Engine
+
+`parkvision.occupancy` associates vehicle detections and optional ResNet18 predictions with a validated ROI set. Detection boxes and instance-segmentation masks contribute overlap evidence. For each parking space, the engine produces `FREE`, `OCCUPIED` or `UNKNOWN`, validates transitions across consecutive frames and calculates the known-space occupancy ratio.
+
+```python
+from parkvision.occupancy import OccupancyEngine, OccupancyPolicy
+
+engine = OccupancyEngine(roi_set, OccupancyPolicy(confirmation_frames=3))
+snapshot = engine.evaluate(detections, predictions=predictions)
+```
+
+## Sprint 6 benchmark
+
+`parkvision.evaluation` provides group-safe benchmark metrics, threshold selection on validation data and a single isolated test evaluation. The benchmark runner accepts four probability columns in one JSON document:
+
+```text
+yolo_probability
+faster_rcnn_probability
+mask_rcnn_probability
+resnet18_probability
+```
+
+Run a benchmark with:
+
+```powershell
+uv run --locked --extra vision --extra cpu --extra training python scripts/benchmark_models.py `
+  data/processed/model-benchmark.json `
+  --output experiments/model-benchmark.json
+```
+
+The test partition must not be used until thresholds and candidate selection are fixed. No default model is selected until real comparative data is available.
 
 ## Testing and Code Quality
 

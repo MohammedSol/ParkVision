@@ -1,5 +1,12 @@
 # Planned benchmark inventory. Runtime has no selected model yet.
 selected_model: null
+benchmark:
+  protocol: "Validation selects thresholds; test partition is evaluated once."
+  candidates:
+    - yolo
+    - faster_rcnn
+    - mask_rcnn
+    - resnet18
 candidates:
   yolo: {task: detection, pretrained_on: COCO}
   faster_rcnn: {task: detection, pretrained_on: COCO}
