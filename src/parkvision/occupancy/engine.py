@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 import numpy as np
-from shapely.geometry import Point, Polygon
+import shapely
+from shapely.geometry import Polygon
 from shapely.geometry import box as shapely_box
 
 from parkvision.common import Detection
@@ -279,21 +280,52 @@ def mask_roi_overlap(
     roi: Roi,
     resolution: Resolution,
 ) -> float:
-    """Return the fraction of the mask pixels that fall inside an ROI."""
+    """Return the fraction of mask pixels inside an ROI."""
 
     height, width = mask.shape
+
     if (width, height) != (
         resolution.width,
         resolution.height,
     ):
-        raise ValueError("detection mask resolution does not match the ROI resolution")
+        raise ValueError(
+            "detection mask resolution does not match the ROI resolution"
+        )
+
+    total_pixels = np.count_nonzero(mask)
+
+    if total_pixels == 0:
+        return 0.0
 
     roi_polygon = Polygon(roi.points)
-    ys, xs = np.nonzero(mask)
+
+    min_x, min_y, max_x, max_y = roi_polygon.bounds
+
+    # Limit the search to the ROI bounding rectangle
+    x0 = max(0, int(np.ceil(min_x)))
+    y0 = max(0, int(np.ceil(min_y)))
+    x1 = min(width - 1, int(np.floor(max_x)))
+    y1 = min(height - 1, int(np.floor(max_y)))
+
+    if x0 > x1 or y0 > y1:
+        return 0.0
+
+    # Extract only potentially intersecting pixels
+    cropped_mask = mask[y0:y1 + 1, x0:x1 + 1]
+
+    ys, xs = np.nonzero(cropped_mask)
+
     if len(xs) == 0:
         return 0.0
-    inside = sum(
-        roi_polygon.covers(Point(float(x), float(y)))
-        for x, y in zip(xs, ys, strict=True)
+
+    # Vectorized geometric intersection
+    points = shapely.points(
+        xs + x0,
+        ys + y0,
     )
-    return float(inside / len(xs))
+
+    inside = shapely.covers(roi_polygon, points)
+
+    return float(
+        np.count_nonzero(inside) / total_pixels
+    )
