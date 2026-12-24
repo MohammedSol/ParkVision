@@ -15,6 +15,7 @@ class DetectorAdapter:
     def __init__(self, model: Any, threshold: float, device: str) -> None:
         if not 0 <= threshold <= 1:
             raise ValueError("threshold must be between zero and one")
+
         self._model = model
         self.threshold = threshold
         self.device = device
@@ -25,6 +26,7 @@ class DetectorAdapter:
     def close(self) -> None:
         model = self._model
         self._model = None
+
         if model is not None and hasattr(model, "close"):
             model.close()
 
@@ -46,28 +48,42 @@ class YOLODetector(DetectorAdapter):
         threshold: float = 0.25,
         device: str = "cpu",
     ) -> None:
+
         if model is None:
             if weights is None:
-                raise ValueError("weights or an injected YOLO model is required")
+                raise ValueError(
+                    "weights or an injected YOLO model is required"
+                )
+
             try:
                 from ultralytics import YOLO
             except ImportError as exc:
                 raise ImportError(
                     "YOLODetector requires the cpu or cuda dependency profile"
                 ) from exc
+
             model = YOLO(weights)
+
         super().__init__(model, threshold, device)
 
     def detect(self, frame: Frame) -> tuple[Detection, ...]:
+
         results = self._model.predict(
             source=frame.image,
             conf=self.threshold,
             device=self.device,
             verbose=False,
         )
+
         result = results[0]
         boxes = result.boxes
-        masks = getattr(getattr(result, "masks", None), "data", None)
+
+        masks = getattr(
+            getattr(result, "masks", None),
+            "data",
+            None,
+        )
+
         return normalize_detections(
             boxes.xyxy,
             boxes.conf,
@@ -94,31 +110,55 @@ class _TorchvisionDetector(DetectorAdapter):
         device: str = "cpu",
         inference: Callable[[Any], dict[str, Any]] | None = None,
     ) -> None:
+
         self._inference = inference
+
         if model is None:
-            model = self._load_model(weights)
+            model = self._load_model(weights, device)
+
         super().__init__(model, threshold, device)
 
-    def _load_model(self, weights: Any | None) -> Any:
+    def _load_model(
+        self,
+        weights: Any | None,
+        device: str,
+    ) -> Any:
+
         if weights is None:
-            raise ValueError("weights or an injected Torchvision model is required")
+            raise ValueError(
+                "weights or an injected Torchvision model is required"
+            )
+
         try:
             import torchvision.models.detection as detection
+
         except ImportError as exc:
             raise ImportError(
                 "TorchvisionDetector requires the cpu or cuda dependency profile"
             ) from exc
-        factory = getattr(detection, self.model_factory_name)
+
+        factory = getattr(
+            detection,
+            self.model_factory_name,
+        )
+
         if weights == "DEFAULT":
-            weights = getattr(detection, self.weights_enum_name).DEFAULT
+            weights = getattr(
+                detection,
+                self.weights_enum_name,
+            ).DEFAULT
+
         model = factory(weights=weights)
-        return model.to(self.device).eval()
+
+        return model.to(device).eval()
 
     def detect(self, frame: Frame) -> tuple[Detection, ...]:
+
         if self._inference is not None:
             output = self._inference(frame.image)
         else:
             output = self._predict(frame)
+
         return normalize_detections(
             output["boxes"],
             output["scores"],
@@ -129,23 +169,39 @@ class _TorchvisionDetector(DetectorAdapter):
         )
 
     def _predict(self, frame: Frame) -> dict[str, Any]:
+
         try:
             import torch
         except ImportError as exc:
             raise ImportError(
                 "TorchvisionDetector requires the cpu or cuda dependency profile"
             ) from exc
-        rgb = cv2.cvtColor(frame.image, cv2.COLOR_BGR2RGB)
-        tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().div(255).to(self.device)
+
+        rgb = cv2.cvtColor(
+            frame.image,
+            cv2.COLOR_BGR2RGB,
+        )
+
+        tensor = (
+            torch.from_numpy(rgb)
+            .permute(2, 0, 1)
+            .float()
+            .div(255)
+            .to(self.device)
+        )
+
         with torch.inference_mode():
             return self._model([tensor])[0]
 
     def close(self) -> None:
+
         super().close()
+
         try:
             import torch
         except ImportError:
             return
+
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -174,11 +230,18 @@ def create_detector(
     """Create one detector; callers should close it before loading another."""
 
     normalized_name = name.lower().replace("_", "-")
+
     detector_class = {
         "yolo": YOLODetector,
         "faster-rcnn": FasterRCNNDetector,
         "mask-rcnn": MaskRCNNDetector,
     }.get(normalized_name)
+
     if detector_class is None:
         raise ValueError(f"unknown detector: {name}")
-    return detector_class(weights, threshold=threshold, device=device)
+
+    return detector_class(
+        weights,
+        threshold=threshold,
+        device=device,
+    )
