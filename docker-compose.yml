@@ -90,6 +90,7 @@ services:
       - /var/lib/parkvision/db/parkvision.sqlite3
       - --provider
       - yolo
+      - --loop
       - --camera
       - ${PARKVISION_YOLO_CAMERA:-PUCPR}
       - --kind

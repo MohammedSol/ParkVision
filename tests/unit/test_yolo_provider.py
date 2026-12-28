@@ -171,3 +171,97 @@ def test_annotation_colors_and_no_mutation(monkeypatch):
         )
         assert draw.call_args.kwargs["color"] == expected
     assert not FRAME.image.any()
+
+
+def test_video_loop_resets_temporal_state(loader, monkeypatch):
+    from parkvision.acquisition import VideoFileSource
+
+    source = VideoFileSource("demo.avi", "cam")
+
+    monkeypatch.setattr(
+        source,
+        "frames",
+        lambda: iter([FRAME, FRAME]),
+    )
+
+    provider = yolo.YOLOv8sProvider(
+        source,
+        LAYOUT,
+        loop=True,
+    )
+
+    loader.return_value.detect.side_effect = [
+        (CAR,),
+        (CAR,),
+        (),
+        (),
+    ]
+
+    try:
+        snapshots = [read(provider) for _ in range(4)]
+
+        assert [s.occupied_count for s in snapshots] == [1, 1, 0, 0]
+
+        loader.assert_called_once()
+    finally:
+        provider.close()
+
+
+def test_video_stops_without_loop(loader, monkeypatch):
+    from parkvision.acquisition import VideoFileSource
+    from parkvision.inference.contracts import EndOfRecording
+
+    source = VideoFileSource("demo.avi", "cam")
+
+    monkeypatch.setattr(
+        source,
+        "frames",
+        lambda: iter([FRAME]),
+    )
+
+    provider = yolo.YOLOv8sProvider(source, LAYOUT)
+
+    try:
+        read(provider)
+
+        with pytest.raises(EndOfRecording):
+            read(provider)
+    finally:
+        provider.close()
+
+
+def test_loop_rejects_non_video_source(loader):
+    with pytest.raises(ValueError, match="local video"):
+        yolo.YOLOv8sProvider(
+            Source([FRAME]),
+            LAYOUT,
+            loop=True,
+        )
+
+    loader.assert_not_called()
+
+
+def test_loop_rejects_empty_recording(loader, monkeypatch):
+    from parkvision.acquisition import VideoFileSource
+
+    source = VideoFileSource("demo.avi", "cam")
+
+    monkeypatch.setattr(
+        source,
+        "frames",
+        lambda: iter([]),
+    )
+
+    provider = yolo.YOLOv8sProvider(
+        source,
+        LAYOUT,
+        loop=True,
+    )
+
+    try:
+        with pytest.raises(SourceUnavailableError):
+            read(provider)
+
+        loader.return_value.detect.assert_not_called()
+    finally:
+        provider.close()

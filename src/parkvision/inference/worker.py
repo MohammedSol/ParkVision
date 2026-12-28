@@ -216,12 +216,23 @@ def main() -> int:
     parser.add_argument("--provider", choices=("mock", "yolo"), default="mock")
     parser.add_argument("--source")
     parser.add_argument("--kind", choices=("video", "ip", "image"), default="video")
+
     parser.add_argument("--rois", type=Path)
+    parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="Replay a local video continuously",
+    )
     args = parser.parse_args()
+
+    if args.loop and (args.provider != "yolo" or args.kind != "video"):
+        parser.error("--loop requires YOLO and a video source")
+
     if args.provider == "yolo" and not (args.source and args.rois):
         parser.error("YOLO requires --source and --rois")
     if args.provider == "mock" and (args.source or args.rois):
         parser.error("Source and ROI arguments require --provider yolo")
+
     if not args.database.is_file():
         parser.error("Initialize the demo database first")
     logging.basicConfig(level=logging.INFO)
@@ -245,7 +256,11 @@ def main() -> int:
                 source_id=args.camera,
                 max_reconnect_attempts=0,
             )
-            provider = YOLOv8sProvider(source, rois)
+            provider = YOLOv8sProvider(
+                source,
+                rois,
+                loop=args.loop,
+            )
         else:
             provider = MockProvider()
         worker = Worker(

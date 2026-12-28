@@ -73,6 +73,7 @@ class YOLOv8sProvider(CameraProvider):
         rois: RoiSet,
         *,
         config: Path = Path("configs/models.yaml"),
+        loop: bool = False,
     ) -> None:
         doc = yaml.safe_load(config.read_text(encoding="utf8"))
         profile = doc["pipeline"]
@@ -97,6 +98,10 @@ class YOLOv8sProvider(CameraProvider):
                 overlap_threshold=profile["occupation_threshold"], confirmation_frames=3
             ),
         )
+        if loop and not isinstance(source, VideoFileSource):
+            raise ValueError("Loop mode requires a local video source")
+
+        self._loop = loop
         self._source = source
         self._frames = iter(source)
         self._closed = False
@@ -108,11 +113,38 @@ class YOLOv8sProvider(CameraProvider):
 
     def _read(self) -> Frame:
         try:
-            frame = next(self._frames)
-        except StopIteration as exc:
-            if self._seen and isinstance(self._source, (VideoFileSource, ImageSource)):
-                raise EndOfRecording("Recording completed") from exc
-            raise SourceUnavailableError("Empty source") from exc
+            try:
+                frame = next(self._frames)
+            except StopIteration as exc:
+                if (
+                    self._loop
+                    and self._seen
+                    and isinstance(self._source, VideoFileSource)
+                ):
+                    self._source.close()
+                    self._frames = iter(self._source)
+
+                    self._engine = OccupancyEngine(
+                        self._rois,
+                        self._engine.policy,
+                    )
+
+                    self._seen = False
+
+                    try:
+                        frame = next(self._frames)
+                    except StopIteration as empty:
+                        raise SourceUnavailableError(
+                            "Empty recording after restart"
+                        ) from empty
+
+                elif self._seen and isinstance(
+                    self._source, (VideoFileSource, ImageSource)
+                ):
+                    raise EndOfRecording("Recording completed") from exc
+                else:
+                    raise SourceUnavailableError("Empty source") from exc
+
         except (
             AcquisitionError,
             OSError,
@@ -121,6 +153,7 @@ class YOLOv8sProvider(CameraProvider):
             cv2.error,
         ) as exc:
             raise SourceUnavailableError("No usable frame") from exc
+
         size = self._rois.resolution
         if (
             not isinstance(frame, Frame)
@@ -130,6 +163,7 @@ class YOLOv8sProvider(CameraProvider):
             or frame.image.shape != (size.height, size.width, 3)
         ):
             raise SourceUnavailableError("Invalid image or camera for ROI set")
+
         self._seen = True
         return frame
 
