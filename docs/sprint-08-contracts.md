@@ -1,0 +1,29 @@
+# Passage au Sprint 8 · contrats Next.js
+
+Destinataire : Farah. Références : [API et exemples](api.md), [OpenAPI](openapi-v1.json), [guide de démonstration](backend.md). Aucune modification du frontend dans cette phase.
+
+## Conventions communes
+
+Utiliser la base HTTP configurée pour l’environnement. En Docker, `http://api:8000` ne se résout que dans le réseau Compose. Un navigateur local utilise le port publié sur l’hôte. Le rendu serveur peut utiliser `PARKVISION_API_URL`. Une requête directe du navigateur exige une origine CORS autorisée. L’API ne fournit aucune authentification.
+
+Dans les tableaux, `C` représente `/api/v1/cameras/{id}`. Charger d’abord `/api/v1/cameras` pour un sélecteur. Annuler ou ignorer les réponses tardives après un changement de caméra ou de filtre. Distinguer un premier chargement, une réponse vide et une erreur. Afficher les heures dans le fuseau choisi tout en conservant les instants UTC pour les requêtes. Multiplier un taux défini par 100 une seule fois. Ne jamais convertir `null` en zéro.
+
+| Écran | Requêtes et champs | Chargement, données vides et erreurs | Comportement attendu |
+|---|---|---|---|
+| Overview | `GET /api/v1/overview`. `camera_count`, `enabled_camera_count`, `totals`, `cameras[]`, `timestamp`, `is_stale`, `pipeline_version`. | Afficher des cartes en chargement. Aucune caméra : expliquer la configuration. Si 500, 503 ou panne réseau, marquer les dernières valeurs comme anciennes et proposer de réessayer. | Afficher séparément `occupied`, `free`, `unknown`, `unobserved` et `active_spaces`. Ratio global fourni par le serveur. Les dates peuvent différer entre caméras. |
+| Live Monitoring | `C/status`, `C/occupancy`, `C/frame` et éventuellement `C/spaces`. `worker_status`, `camera_status`, `heartbeat_stale`, `last_heartbeat`, `last_error`, `observation_at`, `states[roi_id]`, `timestamp`, `id`, `pipeline_version`. | Charger statut et observation avant le JPEG. 204 : état ou image absent. 404 : actualiser la sélection. 409 : masquer l’image. 503 : signaler l’indisponibilité, vérifier le statut et retenter progressivement. | Appliquer le protocole ci-dessous. Distinguer l’activation administrative de la connexion. Le JPEG est déjà annoté. |
+| Analytics | `C/analytics?granularity=hour&high_threshold=0.8` et `C/history`. `summary`, `periods[].bucket_start`, `minimum`, `maximum`, `average_occupancy`, `coverage`, `sample_count`, `snapshot_count`, `high_occupancy`, `items[]`. | Pendant un changement de période afficher le chargement. Tableau vide : aucune capture. 422 : indiquer le filtre incorrect. 404 : sélection obsolète. 500 ou 503 : conserver les filtres et proposer une reprise. | Tracer les périodes croissantes. Laisser les lacunes visibles. La moyenne porte sur les observations. Historique décroissant, pagination `end` exclusif. Montrer la provenance des snapshots. |
+| Model Benchmark | [JSON scientifique v1](sprint-reports/sprint-06/benchmark.json) du Sprint 6. splits.validation et splits.test contiennent frames et results par candidate. Aucune route REST dédiée. | Prévoir import statique ou transport à convenir. Si indisponible, afficher une absence de données. Mémoire null signifie non mesurée. | Utiliser les ratios 0–1, ms/image et FPS. Distinguer partitions, seuils et matrices. Ne pas confondre latence scientifique et temps HTTP. |
+| Parking Settings | `/api/v1/cameras`, `C` et `C/spaces`. `id`, `name`, `enabled`, `created_at`, `roi_id`, `polygon`, `active`. | Liste puis détails en chargement. Tableau vide : caméra ou place non configurée. 404 : sélectionner de nouveau. 503 : garder la sélection et permettre une reprise. | Consultation seule, afficher les éléments désactivés. Aucun POST, PUT, PATCH ou DELETE. Avant toute édition, définir droits, validation et gestion des conflits. |
+
+## Protocole de consultation des images
+
+1. Interroger périodiquement le statut et l’occupation en HTTP, avec une seule requête en vol par ressource. Pour le mock de démonstration, cinq secondes est un point de départ. Suspendre en arrière-plan et annuler à la sortie de l’écran.
+2. Afficher « dernière observation sauvegardée » avec sa date. `is_stale=true` signifie obsolète, `null` signifie fraîcheur inconnue. Seul `false` autorise la présentation d’une capture récente. Un statut RUNNING avec `heartbeat_stale=true` ne prouve pas que le processus répond.
+3. Si les données sont récentes, charger le JPEG sans cache. Vérifier le type MIME, puis comparer `X-Snapshot-Id`, `X-Frame-Timestamp` et `X-Pipeline-Version` à l’occupation. Comparer les timestamps comme instants. Convertir l’en-tête d’id en entier. Lire `X-Frame-Synthetic` comme chaîne. Garder le libellé « Simulation » visible pour le mock. false inclut les enregistrements. Ne pas promettre un direct sur la seule base de ce champ. Pour YOLOv8s, afficher le statut confirmé. confidence représente le score IoU brut.
+4. Si une capture a changé entre les deux lectures, écarter le JPEG et relire une paire cohérente au cycle suivant. Masquer l’image précédente dès que sa validité est perdue. Libérer les URL d’objets remplacées. Un 204 ne contient aucun JSON. Sur erreur, contrôler le type de réponse avant décodage.
+5. FREE et OCCUPIED sont des observations connues. UNKNOWN est une observation indéterminée et unobserved une absence d’observation pour une place active. Ne pas compter ces deux dernières comme libres. Utiliser du texte en plus des couleurs.
+
+## Recette à transmettre
+
+Dans la [démo](backend.md), CAM-02 n’a aucune capture. Sur CAM-01, suivre les changements d’id, vérifier le bandeau synthétique et constater que le compteur historique augmente. Après arrêt contrôlé du worker, vérifier que le dernier état reste daté, que le JPEG disparaît et que les statistiques restent accessibles. Le retour du worker doit produire un nouvel id sans effacer l’historique. Le parcours avec caméra réelle et les tests de navigation Next.js restent à réaliser.

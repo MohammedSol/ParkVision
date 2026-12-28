@@ -1,30 +1,30 @@
-"""Generate real PKLot validation predictions."""
+"""Generate real PKLot predictions."""
 
 import argparse
 import json
 import random
 import time
 from datetime import UTC, datetime
-from pathlib import Path
 
 import cv2
 
 from parkvision.acquisition import Frame
-from parkvision.models import create_detector
+from parkvision.evaluation.geometry import scores
+from parkvision.evaluation.pklot import (
+    PILOT_SETTINGS,
+    ROOT,
+    WEIGHTS,
+    checked,
+    crop_record,
+    frames,
+)
+from parkvision.models import YOLODetector, create_detector
+from parkvision.models.resnet18 import ResNet18Classifier
 from parkvision.occupancy.engine import (
     box_roi_overlap,
     mask_roi_overlap,
 )
 from parkvision.roi import Resolution, Roi
-
-
-MANIFEST = Path("data/processed/pklot-frames.jsonl")
-
-WEIGHTS = {
-    "yolo": "yolov8s.pt",
-    "faster_rcnn": "DEFAULT",
-    "mask_rcnn": "DEFAULT",
-}
 
 DETECTION_THRESHOLD = 0.25
 SEED = 42
@@ -45,30 +45,10 @@ def parse_args():
         default=None,
     )
 
+    parser.add_argument("--split", choices=("validation", "test"), default="validation")
+    parser.add_argument("--optimized", action="store_true")
+    parser.add_argument("--resume", action="store_true")
     return parser.parse_args()
-
-
-def load_validation_frames(limit=None):
-    frames = []
-
-    with MANIFEST.open(encoding="utf-8") as f:
-        for line in f:
-            record = json.loads(line)
-
-            if record["split"] == "validation":
-                frames.append(record)
-
-    if not frames:
-        raise RuntimeError("No validation frames found")
-
-    if limit is not None:
-        if limit <= 0:
-            raise ValueError("limit must be positive")
-
-        rng = random.Random(SEED)
-        frames = rng.sample(frames, min(limit, len(frames)))
-
-    return frames
 
 
 def occupancy_score(detections, roi, resolution):
@@ -95,15 +75,13 @@ def occupancy_score(detections, roi, resolution):
     return min(1.0, max(0.0, best_overlap))
 
 
-def process_frame(detector, record, index):
+def process_frame(detector, record, index, model, method=None):
 
     # 1. Load the full image
     image = cv2.imread(record["path"])
 
     if image is None:
-        raise RuntimeError(
-            f"Cannot read image: {record['path']}"
-        )
+        raise RuntimeError(f"Cannot read image: {record['path']}")
 
     height, width = image.shape[:2]
 
@@ -113,9 +91,27 @@ def process_frame(detector, record, index):
         expected["width"],
         expected["height"],
     ):
-        raise ValueError(
-            f"Resolution mismatch: {record['path']}"
-        )
+        raise ValueError(f"Resolution mismatch: {record['path']}")
+
+    if model == "resnet18":
+        start = time.perf_counter()
+        predictions = []
+        for roi in record["rois"]:
+            crop = crop_record(record, roi).crop(image)
+            score = detector.predict(crop).probabilities[1]
+            predictions.append(
+                dict(
+                    sample_id=f"{record['path']}::{roi['id']}",
+                    roi_id=roi["id"],
+                    label=roi["label"],
+                    occupancy_score=float(score),
+                )
+            )
+        return {
+            **{k: record[k] for k in ("path", "camera_id", "timestamp", "split")},
+            "latency_ms": (time.perf_counter() - start) * 1000,
+            "predictions": predictions,
+        }
 
     resolution = Resolution(width, height)
 
@@ -143,21 +139,26 @@ def process_frame(detector, record, index):
     # 4. Calculate one occupancy score per parking space
     predictions = []
 
-    for roi, annotation in zip(
-        rois, record["rois"], strict=True
-    ):
-        score = occupancy_score(
-            detections,
-            roi,
-            resolution,
+    values = scores(record["rois"], detections, method) if method else None
+    for k, (roi, annotation) in enumerate(zip(rois, record["rois"], strict=True)):
+        score = (
+            float(values[k])
+            if values is not None
+            else occupancy_score(
+                detections,
+                roi,
+                resolution,
+            )
         )
 
-        predictions.append({
-            "sample_id": f"{record['path']}::{roi.id}",
-            "roi_id": roi.id,
-            "label": annotation["label"],
-            "occupancy_score": score,
-        })
+        predictions.append(
+            {
+                "sample_id": f"{record['path']}::{roi.id}",
+                "roi_id": roi.id,
+                "label": annotation["label"],
+                "occupancy_score": score,
+            }
+        )
 
     # 5. Measure actual processing time
     latency_ms = (time.perf_counter() - start) * 1000
@@ -166,7 +167,7 @@ def process_frame(detector, record, index):
         "path": record["path"],
         "camera_id": record["camera_id"],
         "timestamp": record["timestamp"],
-        "split": "validation",
+        "split": record["split"],
         "detections": len(detections),
         "latency_ms": latency_ms,
         "predictions": predictions,
@@ -179,79 +180,85 @@ def main():
     model_name = args.model
     weights = WEIGHTS[model_name]
 
-    frames = load_validation_frames(args.limit)
+    selected = list(frames(args.split))
+    if not selected:
+        raise ValueError("Empty split")
+    mode = "full"
+    if args.limit is not None:
+        if args.limit <= 0:
+            raise ValueError("limit must be positive")
+        selected = random.Random(SEED).sample(selected, min(args.limit, len(selected)))
+        mode = "pilot"
+    if args.optimized and model_name not in PILOT_SETTINGS:
+        raise ValueError("Optimized settings require yolo or faster_rcnn")
+    settings = PILOT_SETTINGS[model_name] if args.optimized else None
+    if settings:
+        mode += "-v2"
+    method = settings["method"] if settings else None
+    confidence = settings["confidence"] if settings else DETECTION_THRESHOLD
+    output = ROOT / f"{model_name}-{args.split}-{mode}.jsonl"
+    tmp = output.with_suffix(".tmp")
+    expected = {f["path"]: f for f in selected}
+    if output.exists() and tmp.exists():
+        raise ValueError("Both final and partial files exist")
+    existing = output if output.exists() else tmp
+    done = {}
+    if existing.exists():
+        if not args.resume:
+            raise FileExistsError(existing)
+        done = checked(existing, model_name, expected, settings)
+        if existing == output:
+            if len(done) == len(expected):
+                print("Already complete", output)
+                return
+            output.rename(tmp)
+    pending = [f for f in selected if f["path"] not in done]
+    if pending:
+        import torch
 
-    mode = "pilot" if args.limit is not None else "full"
+        if model_name == "yolo":
+            from ultralytics.utils import torch_utils
 
-    output = Path(
-        f"data/processed/{model_name}-validation-{mode}.jsonl"
-    )
-
-    if output.exists():
-        raise FileExistsError(
-            f"Prediction file already exists: {output}"
-        )
-
-    temporary = output.with_suffix(".tmp")
-
-    print(f"Model: {model_name}")
-    print(f"Weights: {weights}")
-    print("Device: CPU")
-    print(f"Validation frames: {len(frames)}")
-
-    total_spaces = 0
-    total_latency = 0.0
-
-    with create_detector(
-        model_name,
-        weights,
-        threshold=DETECTION_THRESHOLD,
-        device="cpu",
-    ) as detector:
-
-        # Warm-up: excluded from measured results
-        for index, record in enumerate(frames[:3]):
-            process_frame(detector, record, index)
-            print(f"Warm-up {index + 1} completed")
-
-        with temporary.open("w", encoding="utf-8") as f:
-
-            for index, record in enumerate(frames):
-
-                result = process_frame(
-                    detector,
-                    record,
-                    index,
-                )
-
-                result["model"] = model_name
-                result["weights"] = weights
-                result["device"] = "cpu"
-                result["detection_threshold"] = DETECTION_THRESHOLD
-
-                f.write(json.dumps(result) + "\n")
-
-                total_spaces += len(result["predictions"])
-                total_latency += result["latency_ms"]
-
+            torch_utils.NUM_THREADS = 4
+        torch.set_num_threads(4)
+        cv2.setNumThreads(4)
+        if tmp.exists() and tmp.stat().st_size:
+            # A complete final JSON object may lack a newline after interruption.
+            with tmp.open("rb+") as stream:
+                stream.seek(-1, 2)
+                if stream.read(1) != b"\n":
+                    stream.write(b"\n")
+        if model_name == "resnet18":
+            engine = ResNet18Classifier.from_checkpoint(weights)
+        elif model_name == "yolo" and settings:
+            engine = YOLODetector(
+                weights, threshold=confidence, image_size=settings["size"]
+            )
+        else:
+            engine = create_detector(
+                model_name, weights, threshold=confidence, device="cpu"
+            )
+        with (
+            engine as detector,
+            tmp.open("a" if args.resume else "x", encoding="utf8") as out,
+        ):
+            for i, frame in enumerate(pending[:3]):
+                process_frame(detector, frame, i, model_name, method)
+            for i, frame in enumerate(pending):
+                result = process_frame(detector, frame, i, model_name, method)
+                result.update(model=model_name, weights=weights, device="cpu")
+                if model_name != "resnet18":
+                    result["detection_threshold"] = confidence
+                if settings:
+                    result["settings"] = settings
+                out.write(json.dumps(result, allow_nan=False) + "\n")
+                out.flush()
                 print(
-                    f"[{index + 1}/{len(frames)}] "
-                    f"spaces={len(result['predictions'])} "
-                    f"detections={result['detections']} "
-                    f"latency={result['latency_ms']:.2f} ms"
+                    f"{len(done) + i + 1}/{len(selected)} {result['latency_ms']:.2f} ms"
                 )
-
-    temporary.replace(output)
-
-    print("\n--- SUMMARY ---")
-    print(f"Model: {model_name}")
-    print(f"Frames processed: {len(frames)}")
-    print(f"Parking spaces evaluated: {total_spaces}")
-    print(
-        f"Mean frame latency: "
-        f"{total_latency / len(frames):.2f} ms"
-    )
-    print(f"Predictions saved: {output}")
+    if len(checked(tmp, model_name, expected, settings)) != len(expected):
+        raise ValueError("Incomplete output")
+    tmp.rename(output)
 
 
 if __name__ == "__main__":

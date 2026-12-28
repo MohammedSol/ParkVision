@@ -1,5 +1,3 @@
-# Sample inputs
-
-Use generated or authorized small samples. Keep reproducible automated fixtures under tests/fixtures and keep locally acquired clips in ignored data directories.
-
-`reference.png` is a tracked, non-sensitive 640x360 reference image for acquisition and Sprint 2 handoff. It contains no camera or dataset data.
+version https://git-lfs.github.com/spec/v1
+oid sha256:a32e116fe8e1e92f684ab4fd30bba73f986b956a9cba54711941fb43bfab2607
+size 325

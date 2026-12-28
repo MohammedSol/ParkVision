@@ -97,6 +97,8 @@ class _VideoCaptureSource(FrameSource):
         self._release()
 
     def _frame(self, image: np.ndarray, index: int, source_type: str) -> Frame:
+        if not isinstance(image, np.ndarray) or image.ndim != 3 or not image.size:
+            raise SourceUnavailableError("Invalid decoded image")
         return Frame(
             image=image,
             timestamp=self._clock(),

@@ -22,9 +22,7 @@ def read_frame(xml_path):
     if not image_path.is_file():
         raise FileNotFoundError(image_path)
 
-    timestamp = datetime.strptime(
-        xml_path.stem, "%Y-%m-%d_%H_%M_%S"
-    ).isoformat()
+    timestamp = datetime.strptime(xml_path.stem, "%Y-%m-%d_%H_%M_%S").isoformat()
 
     tree = ET.parse(xml_path)
     rois = []
@@ -47,11 +45,13 @@ def read_frame(xml_path):
             skipped["invalid_contours"] += 1
             continue
 
-        rois.append({
-            "id": space.attrib["id"],
-            "points": points,
-            "label": "OCCUPIED" if occupied == "1" else "FREE",
-        })
+        rois.append(
+            {
+                "id": space.attrib["id"],
+                "points": points,
+                "label": "OCCUPIED" if occupied == "1" else "FREE",
+            }
+        )
 
     frame = {
         "path": image_path.as_posix(),
@@ -69,9 +69,7 @@ def read_frame(xml_path):
 
 def main():
     if OUTPUT.exists():
-        raise FileExistsError(
-            "Manifest already exists. Preserve the existing split."
-        )
+        raise FileExistsError("Manifest already exists. Preserve the existing split.")
 
     xml_files = sorted(ROOT.rglob("*.xml"))
 
@@ -110,14 +108,9 @@ def main():
 
     validate_split_groups(split)
 
-    split_by_group = {
-        record.group_key: record.split
-        for record in split
-    }
+    split_by_group = {record.group_key: record.split for record in split}
 
-    sample_counts = Counter(
-        record.split for record in split
-    )
+    sample_counts = Counter(record.split for record in split)
 
     total = len(split)
     del records, split
@@ -136,9 +129,7 @@ def main():
 
             frame["split"] = split_by_group[frame["group"]]
 
-            f.write(
-                json.dumps(frame, ensure_ascii=False) + "\n"
-            )
+            f.write(json.dumps(frame, ensure_ascii=False) + "\n")
 
             frame_counts[frame["split"]] += 1
 

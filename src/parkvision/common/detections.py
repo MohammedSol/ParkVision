@@ -8,14 +8,17 @@ from typing import Any
 import cv2
 import numpy as np
 
-COCO_CLASS_NAMES = {
+YOLO_NAMES = {1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
+TORCHVISION_NAMES = {
     2: "bicycle",
     3: "car",
     4: "motorcycle",
     6: "bus",
     8: "truck",
 }
-VEHICLE_CLASS_IDS = frozenset(COCO_CLASS_NAMES)
+COCO_CLASS_NAMES = TORCHVISION_NAMES
+VEHICLE_CLASS_IDS = frozenset(TORCHVISION_NAMES)
+YOLO_VEHICLE_IDS = frozenset(YOLO_NAMES)
 
 
 @dataclass(frozen=True, slots=True)

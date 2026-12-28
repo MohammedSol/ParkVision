@@ -112,6 +112,7 @@ class OccupancyEngine:
         detections: Sequence[Detection],
         *,
         predictions: Mapping[str, OccupancyPrediction] | None = None,
+        iou_scores: Mapping[str, float] | None = None,
         timestamp: datetime | None = None,
         capture_available: bool = True,
     ) -> OccupancySnapshot:
@@ -120,6 +121,13 @@ class OccupancyEngine:
         if timestamp is None:
             timestamp = datetime.now(UTC)
         predictions = predictions or {}
+        if iou_scores is not None:
+            if detections or predictions or not capture_available:
+                raise ValueError("IoU scores require an exclusive, valid capture")
+            if iou_scores.keys() != {roi.id for roi in self.roi_set.rois} or any(
+                not 0 <= score <= 1 for score in iou_scores.values()
+            ):
+                raise ValueError("Expected one valid IoU per ROI")
 
         states: dict[str, OccupancyState] = {}
         for roi in self.roi_set.rois:
@@ -129,6 +137,14 @@ class OccupancyEngine:
                     0.0,
                     "capture-unavailable",
                 )
+            elif iou_scores is not None:
+                score = iou_scores[roi.id]
+                raw = (
+                    OccupancyStatus.OCCUPIED
+                    if score >= self.policy.overlap_threshold
+                    else OccupancyStatus.FREE
+                )
+                candidate = (raw, score, "max-iou")
             else:
                 candidate = self._candidate_for(roi, detections, predictions)
 
@@ -288,9 +304,7 @@ def mask_roi_overlap(
         resolution.width,
         resolution.height,
     ):
-        raise ValueError(
-            "detection mask resolution does not match the ROI resolution"
-        )
+        raise ValueError("detection mask resolution does not match the ROI resolution")
 
     total_pixels = np.count_nonzero(mask)
 
@@ -311,7 +325,7 @@ def mask_roi_overlap(
         return 0.0
 
     # Extract only potentially intersecting pixels
-    cropped_mask = mask[y0:y1 + 1, x0:x1 + 1]
+    cropped_mask = mask[y0 : y1 + 1, x0 : x1 + 1]
 
     ys, xs = np.nonzero(cropped_mask)
 
@@ -326,6 +340,4 @@ def mask_roi_overlap(
 
     inside = shapely.covers(roi_polygon, points)
 
-    return float(
-        np.count_nonzero(inside) / total_pixels
-    )
+    return float(np.count_nonzero(inside) / total_pixels)

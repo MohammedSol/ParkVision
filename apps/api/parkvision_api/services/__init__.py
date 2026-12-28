@@ -1,1 +1,1 @@
-"""Reserved for application services in Sprint 7."""
+"""Application services for saved occupancy, analytics and worker monitoring."""

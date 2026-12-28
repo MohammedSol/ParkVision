@@ -7,6 +7,12 @@ import cv2
 
 from parkvision.acquisition import Frame
 from parkvision.common import Detection, normalize_detections
+from parkvision.common.detections import (
+    TORCHVISION_NAMES,
+    VEHICLE_CLASS_IDS,
+    YOLO_NAMES,
+    YOLO_VEHICLE_IDS,
+)
 
 
 class DetectorAdapter:
@@ -44,16 +50,16 @@ class YOLODetector(DetectorAdapter):
         self,
         weights: str | None = None,
         *,
+        image_size: int = 640,
         model: Any | None = None,
         threshold: float = 0.25,
         device: str = "cpu",
     ) -> None:
 
+        self.image_size = image_size
         if model is None:
             if weights is None:
-                raise ValueError(
-                    "weights or an injected YOLO model is required"
-                )
+                raise ValueError("weights or an injected YOLO model is required")
 
             try:
                 from ultralytics import YOLO
@@ -71,6 +77,7 @@ class YOLODetector(DetectorAdapter):
         results = self._model.predict(
             source=frame.image,
             conf=self.threshold,
+            imgsz=self.image_size,
             device=self.device,
             verbose=False,
         )
@@ -91,7 +98,8 @@ class YOLODetector(DetectorAdapter):
             masks=masks,
             threshold=self.threshold,
             frame_shape=frame.image.shape[:2],
-            labels=getattr(result, "names", None),
+            labels=YOLO_NAMES,
+            allowed_class_ids=YOLO_VEHICLE_IDS,
         )
 
 
@@ -125,9 +133,7 @@ class _TorchvisionDetector(DetectorAdapter):
     ) -> Any:
 
         if weights is None:
-            raise ValueError(
-                "weights or an injected Torchvision model is required"
-            )
+            raise ValueError("weights or an injected Torchvision model is required")
 
         try:
             import torchvision.models.detection as detection
@@ -164,6 +170,8 @@ class _TorchvisionDetector(DetectorAdapter):
             output["scores"],
             output["labels"],
             masks=output.get("masks"),
+            labels=TORCHVISION_NAMES,
+            allowed_class_ids=VEHICLE_CLASS_IDS,
             threshold=self.threshold,
             frame_shape=frame.image.shape[:2],
         )
@@ -182,13 +190,7 @@ class _TorchvisionDetector(DetectorAdapter):
             cv2.COLOR_BGR2RGB,
         )
 
-        tensor = (
-            torch.from_numpy(rgb)
-            .permute(2, 0, 1)
-            .float()
-            .div(255)
-            .to(self.device)
-        )
+        tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().div(255).to(self.device)
 
         with torch.inference_mode():
             return self._model([tensor])[0]

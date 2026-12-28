@@ -64,12 +64,9 @@ def main():
             threshold=0.25,
             device="cpu",
         ) as detector,
-        VideoFileSource(
-            "data/demo/parking_demo.mp4"
-        ) as source,
+        VideoFileSource("data/demo/parking_demo.mp4") as source,
     ):
         for frame in source:
-
             if frame.image.shape[:2] != (
                 resolution["height"],
                 resolution["width"],
@@ -82,9 +79,7 @@ def main():
             # 5. Calculer l'occupation
             snapshot = engine.evaluate(detections)
 
-            rendered = draw_detections(
-                frame.image.copy(), detections
-            )
+            rendered = draw_detections(frame.image.copy(), detections)
 
             # 6. Dessiner les ROI
             for roi in config["rois"]:
@@ -97,9 +92,7 @@ def main():
                     dtype=np.int32,
                 )
 
-                cv2.polylines(
-                    rendered, [points], True, color, 4
-                )
+                cv2.polylines(rendered, [points], True, color, 4)
 
                 x, y = points[0]
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -18,6 +20,7 @@ class BenchmarkSample:
     occupied_probability: float
     latency_ms: float
     status: str | None = None
+    frame_id: str | None = None
 
     def __post_init__(self) -> None:
         if self.label not in ("FREE", "OCCUPIED"):
@@ -49,6 +52,11 @@ class BenchmarkMetrics:
     latency_mean_ms: float
     latency_p50_ms: float
     latency_p95_ms: float
+    f1_occupied: float
+    f1_free: float
+    macro_f1: float
+    balanced_accuracy: float
+    roc_auc: float | None
     peak_memory_mb: float | None = None
 
 
@@ -66,6 +74,28 @@ class BenchmarkResult:
             "threshold": self.threshold,
             "metrics": asdict(self.metrics),
         }
+
+
+GEOMETRIC = {"yolo", "faster_rcnn"}
+
+
+def _eligible(candidate, score):
+    return candidate not in GEOMETRIC or score > 0
+
+
+def _f1(correct, errors):
+    return 2 * correct / (2 * correct + errors) if correct else 0.0
+
+
+def _auc(known):
+    negatives = sorted(s.occupied_probability for s in known if s.label == "FREE")
+    positives = [s.occupied_probability for s in known if s.label == "OCCUPIED"]
+    if not negatives or not positives:
+        return None
+    ranks = sum(
+        bisect_left(negatives, p) + bisect_right(negatives, p) for p in positives
+    )
+    return ranks / (2 * len(positives) * len(negatives))
 
 
 def benchmark_candidate(
@@ -88,7 +118,12 @@ def benchmark_candidate(
         predicted = (
             sample.status
             if sample.status in ("FREE", "OCCUPIED")
-            else ("OCCUPIED" if sample.occupied_probability >= threshold else "FREE")
+            else (
+                "OCCUPIED"
+                if _eligible(candidate, sample.occupied_probability)
+                and sample.occupied_probability >= threshold
+                else "FREE"
+            )
         )
         if predicted == "OCCUPIED" and sample.label == "OCCUPIED":
             tp += 1
@@ -103,8 +138,22 @@ def benchmark_candidate(
     accuracy = (tp + tn) / known_count if known_count else 0.0
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    latencies = sorted(sample.latency_ms for sample in values)
+    f1 = _f1(tp, fp + fn)
+    free = _f1(tn, fp + fn)
+    specificity = tn / (tn + fp) if tn + fp else 0.0
+    if known_count and (tp + fp in (0, known_count)):
+        label = "FREE" if tp + fp == 0 else "OCCUPIED"
+        warnings.warn(
+            f"{candidate}: constant classification {label}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    timings = {}
+    for index, sample in enumerate(values):
+        key = sample.frame_id if sample.frame_id is not None else index
+        if timings.setdefault(key, sample.latency_ms) != sample.latency_ms:
+            raise ValueError(f"Inconsistent latency for frame {key}")
+    latencies = sorted(timings.values())
     mean_latency = sum(latencies) / len(latencies) if latencies else 0.0
     fps = 1000 / mean_latency if mean_latency else 0.0
 
@@ -119,6 +168,11 @@ def benchmark_candidate(
         precision=precision,
         recall=recall,
         f1=f1,
+        f1_occupied=f1,
+        f1_free=free,
+        macro_f1=(f1 + free) / 2,
+        balanced_accuracy=(recall + specificity) / 2,
+        roc_auc=_auc(known_samples),
         unknown_rate=unknown_count / len(values) if values else 0.0,
         fps=fps,
         latency_mean_ms=mean_latency,
@@ -130,40 +184,36 @@ def benchmark_candidate(
 
 
 def optimize_binary_threshold(
-    validation_samples: Iterable[BenchmarkSample],
+    validation_samples: Iterable[BenchmarkSample], *, candidate: str = "validation"
 ) -> tuple[float, BenchmarkMetrics]:
-    """Choose a threshold only on validation samples."""
-
+    """Maximize macro F1, breaking ties by accuracy and then threshold."""
     samples = tuple(validation_samples)
-    if not samples:
-        raise ValueError("validation_samples must not be empty")
-
-    candidates = sorted(
-        {
-            0.0,
-            1.0,
-            *(sample.occupied_probability for sample in samples),
-        }
-    )
-    best_threshold = 0.5
-    best_metrics: BenchmarkMetrics | None = None
-    best_key: tuple[float, float, float] | None = None
-    for threshold in candidates:
-        result = benchmark_candidate(
-            "validation",
-            samples,
-            threshold=threshold,
-        )
-        metrics = result.metrics
-        key = (metrics.f1, metrics.accuracy, threshold)
-        if best_key is None or key > best_key:
-            best_key = key
-            best_threshold = threshold
-            best_metrics = metrics
-
-    if best_metrics is None:
-        raise ValueError("could not optimize a threshold")
-    return best_threshold, best_metrics
+    known = [s for s in samples if s.status != "UNKNOWN"]
+    if not known:
+        raise ValueError("validation_samples must not be empty or all unknown")
+    positives = sum(s.label == "OCCUPIED" for s in known)
+    negatives = len(known) - positives
+    tp = sum(s.status == "OCCUPIED" and s.label == "OCCUPIED" for s in known)
+    fp = sum(s.status == "OCCUPIED" and s.label == "FREE" for s in known)
+    # Group equal scores so the sweep implements >= exactly, including ties.
+    buckets = {1.0: [0, 0], 0.0: [0, 0]}
+    for sample in known:
+        score = sample.occupied_probability
+        if sample.status is None and _eligible(candidate, score):
+            buckets.setdefault(score, [0, 0])[int(sample.label == "FREE")] += 1
+    best = (-1.0, -1, 0.0)
+    for threshold in sorted(buckets, reverse=True):
+        pos, neg = buckets[threshold]
+        tp += pos
+        fp += neg
+        tn = negatives - fp
+        errors = fp + positives - tp
+        macro = (_f1(tp, errors) + _f1(tn, errors)) / 2
+        best = max(best, (macro, tp + tn, threshold))
+    threshold = best[2]
+    return threshold, benchmark_candidate(
+        candidate, samples, threshold=threshold
+    ).metrics
 
 
 def run_holdout_benchmark(

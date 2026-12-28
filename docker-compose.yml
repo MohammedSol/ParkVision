@@ -1,15 +1,125 @@
+x-backend: &backend
+  context: .
+  dockerfile: infra/docker/api.Dockerfile
+
+x-paths: &paths
+  PARKVISION_DATABASE_PATH: /var/lib/parkvision/db/parkvision.sqlite3
+  PARKVISION_FRAMES_DIR: /var/lib/parkvision/frames
+
+x-worker-health: &worker-health
+  test: ["CMD", "python", "check_worker.py"]
+  interval: 5s
+  timeout: 15s
+  retries: 3
+  start_period: 45s
+
 services:
+  init:
+    build:
+      <<: *backend
+      target: api
+    environment:
+      <<: *paths
+      PARKVISION_SEED_DEMO: ${PARKVISION_SEED_DEMO:-0}
+    volumes:
+      - database:/var/lib/parkvision/db
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ "$$PARKVISION_SEED_DEMO" = 1 ] && [ ! -e "$$PARKVISION_DATABASE_PATH" ]; then
+          python scripts/demo_api.py "$$PARKVISION_DATABASE_PATH"
+        else
+          alembic upgrade head
+        fi
+
+  worker:
+    profiles: ["mock"]
+    build:
+      <<: *backend
+      target: worker
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck: *worker-health
+    stop_grace_period: 30s
+    environment:
+      <<: *paths
+      PARKVISION_CAMERA: ${PARKVISION_MOCK_CAMERA:-CAM-01}
+      PARKVISION_WORKER_STALE_AFTER_SECONDS: ${PARKVISION_WORKER_STALE_AFTER_SECONDS:-30}
+    volumes:
+      - database:/var/lib/parkvision/db
+      - frames:/var/lib/parkvision/frames
+    command: ["--database", "/var/lib/parkvision/db/parkvision.sqlite3", "--camera", "${PARKVISION_MOCK_CAMERA:-CAM-01}", "--interval", "${PARKVISION_MOCK_INTERVAL:-5}"]
+
+  yolo:
+    profiles: ["yolo"]
+    build:
+      <<: *backend
+      target: yolo
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck: *worker-health
+    stop_grace_period: 45s
+    network_mode: none
+    environment:
+      <<: *paths
+      PARKVISION_CAMERA: ${PARKVISION_YOLO_CAMERA:-PUCPR}
+      PARKVISION_WORKER_STALE_AFTER_SECONDS: ${PARKVISION_WORKER_STALE_AFTER_SECONDS:-30}
+    volumes:
+      - database:/var/lib/parkvision/db
+      - frames:/var/lib/parkvision/frames
+      - type: bind
+        source: ./yolov8s.pt
+        target: /app/yolov8s.pt
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PARKVISION_REPLAY_DIR:-./.local/phase92-final}/rois.json
+        target: /input/rois.json
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PARKVISION_REPLAY_DIR:-./.local/phase92-final}/pklot.avi
+        target: /input/pklot.avi
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - --database
+      - /var/lib/parkvision/db/parkvision.sqlite3
+      - --provider
+      - yolo
+      - --camera
+      - ${PARKVISION_YOLO_CAMERA:-PUCPR}
+      - --kind
+      - video
+      - --source
+      - /input/pklot.avi
+      - --rois
+      - /input/rois.json
+      - --interval
+      - "${PARKVISION_YOLO_INTERVAL:-8}"
+
   api:
     build:
-      context: .
-      dockerfile: infra/docker/api.Dockerfile
+      <<: *backend
+      target: api
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - database:/var/lib/parkvision/db
+      - frames:/var/lib/parkvision/frames:ro
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${PARKVISION_API_PORT:-8000}:8000"
     environment:
+      <<: *paths
+      PARKVISION_WORKER_STALE_AFTER_SECONDS: ${PARKVISION_WORKER_STALE_AFTER_SECONDS:-30}
       PARKVISION_LOG_LEVEL: ${PARKVISION_LOG_LEVEL:-INFO}
       PARKVISION_CORS_ORIGINS: '${PARKVISION_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3).close()"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,3 +141,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+volumes:
+  database:
+  frames:
