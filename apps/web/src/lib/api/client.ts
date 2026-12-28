@@ -1,0 +1,75 @@
+import type { paths } from "@/generated/openapi";
+import { cameraSegment, prefix } from "./endpoints";
+
+type Params<P extends keyof paths> = paths[P]["get"]["parameters"];
+type Options = { signal?: AbortSignal; timeoutMs?: number };
+type Args<P extends keyof paths> = Params<P> extends { path: { id: string } }
+  ? [options: Options & { id: string; query?: Params<P>["query"] }]
+  : [options?: Options];
+
+export type Frame = {
+  blob: Blob;
+  snapshotId: number;
+  timestamp: string;
+  pipelineVersion: string;
+  synthetic: boolean;
+};
+
+type Responses<P extends keyof paths> = paths[P]["get"]["responses"];
+type Result<P extends keyof paths> =
+  (Responses<P>[200]["content"] extends { "application/json": infer T } ? T : Frame)
+  | (204 extends keyof Responses<P> ? null : never);
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, public readonly detail: unknown) {
+    super(typeof detail === "string" ? detail : `HTTP ${status}`);
+  }
+}
+
+async function frame(response: Response): Promise<Frame> {
+  const h = response.headers;
+  const snapshotId = Number(h.get("x-snapshot-id"));
+  const timestamp = h.get("x-frame-timestamp");
+  const pipelineVersion = h.get("x-pipeline-version");
+  const synthetic = h.get("x-frame-synthetic");
+  if (!Number.isSafeInteger(snapshotId) || snapshotId < 1 || !timestamp ||
+      !Number.isFinite(Date.parse(timestamp)) || !pipelineVersion ||
+      (synthetic !== "true" && synthetic !== "false")) {
+    throw new ApiError(response.status, "Invalid frame metadata");
+  }
+  return { blob: await response.blob(), snapshotId, timestamp, pipelineVersion, synthetic: synthetic === "true" };
+}
+
+async function decode(response: Response, path: keyof paths) {
+  const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (!response.ok) {
+    const body = await response.text();
+    let detail: unknown = response.statusText;
+    if (type === "application/json") {
+      try { detail = JSON.parse(body)?.detail ?? detail; } catch { /* Keep HTTP status. */ }
+    }
+    throw new ApiError(response.status, detail);
+  }
+  if (response.status === 204 && (path.endsWith("/frame") || path.endsWith("/occupancy"))) return null;
+  if (path.endsWith("/frame") && type === "image/jpeg") return frame(response);
+  if (!path.endsWith("/frame") && type === "application/json") return response.json();
+  throw new ApiError(response.status, "Unexpected response type");
+}
+
+export async function get<P extends keyof paths>(path: P, ...args: Args<P>): Promise<Result<P>> {
+  const options: Options & { id?: string; query?: Params<P>["query"] } = args[0] ?? {};
+  const { id } = options;
+  const route = id !== undefined ? path.replace("{id}", () => cameraSegment(id)) : path;
+  const query = new URLSearchParams();
+  if ("query" in options) {
+    for (const [key, value] of Object.entries(options.query ?? {})) {
+      if (value != null) query.set(key, String(value));
+    }
+  }
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 10000);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  signal.throwIfAborted();
+  const url = prefix + (route === "/" ? "" : route) + (query.size ? "?" + query : "");
+  const response = await fetch(url, { cache: "no-store", signal });
+  return decode(response, path) as Promise<Result<P>>;
+}
