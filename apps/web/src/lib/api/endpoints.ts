@@ -3,7 +3,7 @@ import type { paths } from "@/generated/openapi";
 export const prefix = "/api/parkvision";
 export const analysisPath = "/api/v1/analyze/image" satisfies keyof paths;
 export const videoPath = "/api/v1/analyze/video" satisfies keyof paths;
-export type GetPath = Exclude<keyof paths, typeof analysisPath | `${typeof videoPath}${string}`>;
+export type GetPath = Exclude<keyof paths, typeof analysisPath | `${typeof videoPath}${string}` | "/api/v1/sources" | `/api/v1/sources/${string}`>;
 export const routes = {
   "/": [],
   "/health": [],
