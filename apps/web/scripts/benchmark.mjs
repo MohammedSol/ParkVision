@@ -11,7 +11,7 @@ try {
   if (!isBenchmark(JSON.parse(bytes))) throw Error("Invalid Sprint 6 benchmark structure");
   // The standalone Docker context excludes docs. Pin the audited v1 bytes there too.
   const digest = createHash("sha256").update(bytes).digest("hex");
-  if (digest !== "d8cfb59900264afa03270c6372d1ed7a706da62c6d6f75a2f2d6db7f1ab47418")
+  if (digest !== "1855de54897581fa2a3962b8e9e188ad15d94a88d8e33900df848175f235cd8d")
     throw Error("Unexpected Sprint 6 source digest. Review scientific changes before updating v1.");
   if (mode === "sync") {
     mkdirSync(new URL(".",target), { recursive: true });
