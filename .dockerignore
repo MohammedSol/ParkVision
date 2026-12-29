@@ -17,3 +17,6 @@ tests
 **/*.db
 **/*.pt
 **/*.pth
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report

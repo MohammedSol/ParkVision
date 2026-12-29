@@ -13,7 +13,7 @@ flowchart LR
     A --> P[Pydantic Settings]
 ```
 
-## Architecture cible
+## Cible après intégration du modèle réel (en attente)
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
     O --> W[Worker indépendant]
     W --> D[(SQLite)]
     D --> API[FastAPI]
-    API --> UI[Next.js]
+    UI[Next.js] -->|HTTP| API
     E[Benchmark hors ligne] -->|Choix documenté| M
 ```
 
@@ -58,4 +58,49 @@ Le contrat `Frame` contient une image NumPy `uint8` en BGR, une date UTC timezon
 
 `parkvision.models.ResNet18Classifier` expose les probabilités dans l’ordre stable `FREE`, `OCCUPIED`. `build_resnet18_for_training()` initialise ResNet18 avec les poids ImageNet, gèle le backbone, conserve les statistiques BatchNorm en mode évaluation et remplace la tête par une sortie binaire. `train_resnet18()` sauvegarde un checkpoint re-chargeable et peut journaliser les paramètres, métriques et artefacts avec MLflow. Les datasets et checkpoints restent hors Git.
 
-Les contrats seront introduits aux sprints concernés. Les fichiers `configs/` documentent les contrats prévisionnels. Le frontend utilisera exclusivement HTTP. Le choix de transmission des images annotées relève du Sprint 7. Les écrans du Sprint 8 seront Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings.
+Le Sprint 7 fournit des contrats HTTP de lecture et des JPEG synthétiques ou annotés sur vidéo. Voir le [passage au Sprint 8](sprint-08-contracts.md).
+
+## Backend et fournisseurs
+
+```mermaid
+flowchart LR
+    Client[Swagger ou client HTTP] -->|GET| Routes[Routeurs FastAPI v1]
+    Routes --> Services[Services et schémas Pydantic]
+    Services --> Lectures[ParkingRepository par requête]
+    Lectures --> DB[(SQLite WAL)]
+    Worker[Worker autonome] --> Mock[MockProvider]
+    Mock --> Snapshot[OccupancySnapshot]
+    Worker --> YOLO[YOLOv8s CPU et confirmation temporelle]
+    YOLO --> Snapshot
+    Snapshot --> Ecriture[ParkingRepository du worker]
+    Ecriture --> DB
+    Worker -->|heartbeat| DB
+    Ecriture -->|id après commit| Image[Rendu Pillow ou OpenCV]
+    Image -->|remplacement atomique| JPEG[Dernier JPEG par caméra]
+    Routes -->|lecture et contrôle| JPEG
+```
+
+Le point d’entrée HTTP est `parkvision_api.main:create_app`. Le lifespan crée un moteur pour le processus et le libère à la fermeture. `dependencies.py` fournit une session par requête. Les routeurs délèguent les lectures à `services` et traduisent les erreurs via `handlers.py`. La couche métier légère de `parkvision.contracts` calcule les compteurs sur des états immuables. Le serveur ne lance ni le worker ni une inférence. Les lectures publiques sont décrites dans [API](api.md). L’API ne fournit aucune route de modification.
+
+`parkvision.inference.worker` s’exécute séparément avec son propre moteur SQLite. Il relit la caméra et les ROI actives, demande un snapshot à `PredictionProvider`, puis valide et enregistre les observations et les agrégats dans une transaction. Le [schéma](storage.md) décrit les contraintes et la reprise. Les [statistiques](analytics.md) sont calculées en UTC. Le code du moteur de vision des sprints précédents reste indépendant de cette démonstration.
+
+### Supervision
+
+- Une instance par caméra. Le processus publie STARTING puis RUNNING. Le mock passe ONLINE à la première observation. Sur indisponibilité de la source, RECONNECTING signale une reprise en cours. Aucune capture FREE de substitution. Le dernier résultat sauvegardé garde sa date.
+- Délais par défaut en secondes : capture 5, heartbeat 2, reprise 2, trois nouvelles tentatives après l’échec initial. La planification utilise une horloge monotone et des attentes interruptibles. Le temps de traitement s’ajoute à l’intervalle. Le heartbeat partage la boucle de capture. Un appel bloqué peut le retarder.
+- Le worker conserve la capture en attente pendant les reprises d’écriture. Sur épuisement des tentatives ou erreur fatale, il tente de publier ERROR et OFFLINE. Ctrl+C ou caméra désactivée conduit à STOPPED et OFFLINE au prochain contrôle. En cas de perte de SQLite, ce dernier état peut ne pas être écrit.
+- Une ligne de supervision par caméra, mise à jour séparément des snapshots. Un processus tué brutalement peut laisser RUNNING et ONLINE en base. Ne pas en déduire une activité sans vérifier le heartbeat.
+- `heartbeat_stale` vaut true si l’âge du heartbeat atteint le seuil, ou si la date est future. Sans heartbeat, la valeur est null. Le seuil `PARKVISION_WORKER_STALE_AFTER_SECONDS` est de 30 secondes par défaut.
+- Sans capture, `is_stale` vaut null. Une capture de caméra désactivée est immédiatement obsolète. Pour une caméra activée sans supervision la fraîcheur est inconnue. Sinon, false exige RUNNING, ONLINE, absence d’erreur, dates du heartbeat et de la capture dans la fenêtre autorisée et égalité entre `last_frame_at` et le timestamp du snapshot. Dans les autres cas, true. Une observation récente reste une donnée enregistrée.
+
+### Transport des images
+
+Après commit, le worker YOLO annote la capture avec OpenCV et joint un bandeau de provenance. Le worker mock rend le plan des ROI en 960 × 540 avec Pillow, les trois états et la mention SYNTHETIC / MOCK. Le module `frame_store.py` valide le JPEG. Un commentaire JPEG embarque caméra, id, instant UTC, pipeline, indicateur synthétique et empreinte des états. Une somme SHA-256 couvre les métadonnées et le contenu. Ce contrôle détecte les altérations accidentelles et ne constitue pas une signature d’origine.
+
+Le nom de fichier est dérivé de la caméra par SHA-256. Le worker ferme le fichier temporaire dans le répertoire cible puis appelle `os.replace`, avec jusqu’à quatre essais sur refus d’accès. Une image par caméra, aucun archivage JPEG. Les fichiers temporaires sont nettoyés en fin d’opération sauf interruption brutale. L’API refuse les fichiers non ordinaires, les liens multiples et les contenus dépassant 4 Mio. Elle contrôle l’identité du fichier ouvert, l’intégrité, le dernier snapshot et la fraîcheur.
+
+SQLite et les fichiers ne partagent pas de transaction. Entre commit et publication, une incohérence peut produire 409. Un échec de rendu journalisé laisse l’historique intact. Un heartbeat récent n’atteste donc pas la disponibilité du JPEG. Utiliser les [en-têtes de corrélation](api.md), sans cache. Restreindre les droits du dossier partagé aux services concernés.
+
+### Exploitation
+
+Le [guide local et Docker](backend.md) décrit les chemins, volumes et commandes. Les deux processus doivent voir le même fichier SQLite, les fichiers WAL et SHM et le même répertoire d’images. Seul le worker publie les images. Voir le [rapport de validation](sprint-reports/sprint-07.md) pour distinguer les contrôles locaux des essais encore attendus.

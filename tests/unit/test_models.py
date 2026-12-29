@@ -8,13 +8,13 @@ from parkvision.models import FasterRCNNDetector, MaskRCNNDetector, YOLODetector
 class FakeBoxes:
     xyxy = np.array([[2, 2, 18, 18], [1, 1, 5, 5]])
     conf = np.array([0.9, 0.1])
-    cls = np.array([3, 8])
+    cls = np.array([2, 7])
 
 
 class FakeYoloResult:
     boxes = FakeBoxes()
     masks = None
-    names = {3: "car", 8: "truck"}
+    names = {2: "car", 7: "truck"}
 
 
 class FakeYoloModel:
@@ -115,3 +115,32 @@ def test_three_adapters_can_be_loaded_and_released_successively():
         detector.close()
 
     assert yolo_model.closed and faster_model.closed and mask_model.closed
+
+
+def test_vehicle_names_and_filters(monkeypatch):
+    boxes = np.tile([1, 1, 4, 4], (9, 1))
+    ids = np.arange(9)
+    scores = np.ones(9)
+    monkeypatch.setattr(FakeBoxes, "xyxy", boxes)
+    monkeypatch.setattr(FakeBoxes, "conf", scores)
+    monkeypatch.setattr(FakeBoxes, "cls", ids)
+    result = YOLODetector(model=FakeYoloModel()).detect(frame())
+    assert {d.class_id: d.label for d in result} == {
+        1: "bicycle",
+        2: "car",
+        3: "motorcycle",
+        5: "bus",
+        7: "truck",
+    }
+    for adapter in (FasterRCNNDetector, MaskRCNNDetector):
+        model = adapter(
+            model=FakeTorchvisionModel(),
+            inference=lambda _: dict(boxes=boxes, labels=ids, scores=scores),
+        )
+        assert {d.class_id: d.label for d in model.detect(frame())} == {
+            2: "bicycle",
+            3: "car",
+            4: "motorcycle",
+            6: "bus",
+            8: "truck",
+        }

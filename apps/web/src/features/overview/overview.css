@@ -1,0 +1,53 @@
+.overview { display: grid; gap: var(--gap); grid-template-columns: minmax(0,1fr); }
+.overview .page-heading, .ov-actions, .ov-info, .ov-info strong, .ov-actions button, .camera-list a {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.overview .page-heading { margin: 0; justify-content: space-between; }
+.ov-actions, .ov-info, .camera-list p, .ov-metrics p { font-size: 13px; color: var(--muted); }
+.ov-actions button { min-height: 38px; gap: 7px; }
+.ov-info strong { color: var(--unknown); font-weight: 550; margin-right: 10px; gap: 6px; }
+.ov-metrics, .ov-charts { display: grid; gap: var(--gap); grid-template-columns: repeat(4, minmax(0,1fr)); }
+.ov-metrics .surface { position: relative; padding: 18px 20px; }
+.ov-metrics dt { font-size: 14px; padding-right: 25px; color: #bdcada; }
+.ov-metrics svg, .ov-metrics i { position: absolute; top: 20px; right: 16px; color: var(--cyan); width: 19px; height: 19px; }
+.ov-metrics i, .distribution i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ov-metrics i { top: 23px; }
+.ov-metrics .surface:nth-child(n+5) { padding-block: 14px; }
+.ov-metrics .surface:nth-child(n+5) dd { font-size: 25px; }
+.ov-charts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ov-charts figcaption { font-size: 18px; }
+.ov-charts .plot { height: 204px; display: grid; align-items: center; grid-template-columns: minmax(0,1fr); }
+.distribution { display: grid; grid-template-columns: minmax(0,1fr) minmax(140px,.85fr); align-items: center; gap: var(--gap); }
+.ov-donut { position: relative; height: 200px; }
+.ov-donut > div:last-child { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.ov-donut b { font-size: 24px; }
+.ov-donut span { font-size: 11px; color: var(--muted); }
+.distribution li { display: flex; align-items: center; gap: 9px; font-size: 14px; padding: 7px 0; }
+.distribution strong { margin-left: auto; }
+.bar-scroll { max-height: 204px; overflow-y: auto; }
+.camera-list { padding: 0; }
+.camera-list h2, .camera-list p { padding: 16px 20px; }
+.camera-list .table-wrap { border: 0; border-radius: 0; font-size: 13px; }
+.camera-list thead { background: var(--rail); color: #bdcada; }
+.camera-list :is(th,td) { padding: 12px; }
+.camera-list small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.camera-list a { color: var(--cyan); gap: 4px; min-height: 40px; }
+.camera-list a:hover { text-decoration: underline; }
+@media (min-width: 960px) and (max-width: 1150px), (max-width: 890px) {
+  .ov-metrics, .ov-charts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ov-charts { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 520px) {
+  .ov-actions { font-size: 12px; }
+  .ov-metrics .surface { padding: 14px 12px; }
+  .ov-metrics dt { font-size: 13px; padding: 0; }
+  .ov-metrics svg { display: none; }
+  .ov-metrics i { position: static; margin-right: 6px; }
+  .ov-metrics .surface:nth-child(n+5) { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; }
+  .ov-metrics .metric { font-size: 25px; }
+  .distribution { grid-template-columns: 1fr; gap: 0; }
+  .distribution ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .distribution li { font-size: 12px; gap: 4px; }
+  .ov-charts .plot { height: auto; }
+  .ov-charts .surface { padding: 14px; }
+}

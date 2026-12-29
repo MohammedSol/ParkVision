@@ -19,8 +19,15 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 | Status | Scope |
 | --- | --- |
 | Implemented | FastAPI health endpoint and OpenAPI, Next.js homepage with live backend status, dependency locks, local checks and CI/Docker configuration, Sprint 1 OpenCV acquisition, Sprint 2 ROI validation, Sprint 3 detector contracts, and Sprint 4 dataset/ResNet18 scaffolding |
-| In Progress | Sprint 4 validation with CNRPark+EXT and PKLot data |
-| Planned | Occupancy history and statistics, and model benchmark |
+| Sprint 6 | YOLOv8s selected. Functional acceptance approved with documented scientific limitations. |
+| Implemented | Sprint 5 occupancy association and temporal validation |
+| Validated locally | Sprint 7 mock and CPU YOLOv8s workers, SQLite history, hourly and daily analytics, 12 GET routes, supervision and verified JPEG delivery on recordings. |
+| Implemented | Dashboard and [Image Analysis](docs/image-analysis.md). Upload a still photo, draw spaces or load regions, then review and export YOLOv8s occupancy independently of live history. |
+| Still open | Physical camera trials and final sign-off. |
+
+### Backend handoff
+
+Start with the [Windows and Docker guide](docs/backend.md). See the [architecture](docs/architecture.md), [schema](docs/storage.md), [REST examples](docs/api.md), [OpenAPI export](docs/openapi-v1.json), [analytics](docs/analytics.md), [Next.js handoff](docs/sprint-08-contracts.md) and [Sprint 7 report](docs/sprint-reports/sprint-07.md). The demo uses synthetic observations. Keep it separate from the scientific benchmark.
 
 ## Technical Architecture
 
@@ -32,7 +39,7 @@ flowchart LR
     WEB -->|GET /health| API[FastAPI]
 ```
 
-The target architecture adds an inference worker that runs independently of browser requests and writes occupancy results to embedded SQLite.
+The worker defaults to mock observations. See the [YOLOv8s recording demo](docs/sprint-reports/sprint-07.md#phase-92) for an isolated SQLite database and real annotated JPEGs.
 
 ```mermaid
 flowchart LR
@@ -49,21 +56,16 @@ flowchart LR
 
 ## AI Model Strategy
 
-Evaluate YOLO and Faster R-CNN vehicle boxes and Mask R-CNN instance masks with pretrained COCO weights. For ResNet18, initialize from ImageNet and train the binary classification head with the backbone frozen. Consider partial fine-tuning if validation warrants it. Select and configure a single default model after benchmarking.
+YOLOv8s is the selected detector. The benchmark compares three pipelines. Mask R-CNN was excluded after the CPU pilot.
 
 ```mermaid
 flowchart TD
-    C[COCO weights] --> D["YOLO / Faster R-CNN / Mask R-CNN"]
-    I[ImageNet weights] --> R[ResNet18 transfer learning]
-    T["CNRPark+EXT training split"] --> R
-    D --> B[Common PKLot validation benchmark]
-    R --> B
-    B --> G{Meets agreed criteria?}
-    G -->|Yes| F[Lock candidate and thresholds]
-    G -->|No| A[Targeted adaptation and revalidation]
-    A --> B
-    F --> E[Independent final evaluation]
-    E --> S[Document and configure the default model]
+    C[COCO weights] --> D["YOLOv8s / Faster R-CNN"]
+    R[ResNet18 occupancy checkpoint] --> B[PKLot validation]
+    D --> B
+    B --> F[Freeze Macro-F1 thresholds]
+    F --> E[Compare three models on PKLot test]
+    E --> S[Select YOLOv8s for Phase 9]
 ```
 
 Report accuracy, precision, recall, F1, confusion matrix, UNKNOWN rate, FPS, latency, and peak GPU memory where measurable. Detection mAP requires box annotations and mask mAP requires segmentation annotations.
@@ -87,7 +89,7 @@ COCO and ImageNet provide pretrained weights. CNRPark+EXT supports ResNet18 trai
 
 ## Technology Stack
 
-Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Alembic. Next.js App Router, React, TypeScript, Tailwind CSS, ESLint and npm. Pytest, HTTPX, Ruff, Docker Compose and GitHub Actions. OpenCV, NumPy, Shapely, PyTorch, Torchvision, Ultralytics, scikit-learn, pandas, Matplotlib and MLflow are optional Python profiles. Recharts and Lucide React are planned for the dashboard sprint.
+Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Alembic. Next.js App Router, React, TypeScript, Tailwind CSS, Recharts, Lucide React, ESLint and npm. Pytest, HTTPX, Ruff, Docker Compose and GitHub Actions. OpenCV, NumPy, Shapely, PyTorch, Torchvision, Ultralytics, scikit-learn, pandas, Matplotlib and MLflow are optional Python profiles.
 
 ## Repository Structure
 
@@ -118,7 +120,7 @@ npm --prefix apps/web ci
 
 ## Local Development
 
-Start one process per terminal.
+For the original health page, start one process per terminal. For business routes, first initialize an isolated database as described in the [backend guide](docs/backend.md).
 
 ```sh
 uv run --locked uvicorn parkvision_api.main:app --reload
@@ -129,9 +131,18 @@ Open [ParkVision](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/
 
 ## Docker Deployment
 
+[Video Analysis](docs/video-analysis.md) accepts a fixed-view MP4 or AVI, reuses the parking region editor and tracks occupancy across sampled frames. Review the synchronized H.264 recording, charts and JSON/CSV exports. The optional vision API runs one video job at a time, separately from live history.
+
+[Detection Debug Mode](docs/detection-diagnostics.md) shows vehicle boxes, per-space overlap and raw versus confirmed occupancy in both analysis tools. Export the selected observation as JSON or CSV without running inference again.
+
+The default API runs without YOLO. For the CPU upload demo use [the vision override and PUCPR walkthrough](docs/image-analysis.md). It mounts an existing checkpoint read-only and requires no continuous worker.
+
+Use [the backend demonstration guide](docs/backend.md#soutenance-du-backend) for the isolated Compose project, read-only checkpoint and ROI mounts, readiness probes and shutdown. See [Phase 9.4 evidence](docs/sprint-reports/sprint-07.md#phase-94). Explicitly select backend services to leave the web service out.
+
 ```sh
-docker compose up --build --wait
-uv run --locked python scripts/smoke_test.py
+docker compose config --quiet
+docker compose --profile mock config --quiet
+docker compose --profile yolo config --quiet
 ```
 
 ## Sprint 1 acquisition
@@ -197,13 +208,32 @@ uv run --locked --extra vision --extra cpu --extra training python scripts/train
 
 Datasets remain outside Git. Record their source version, usage conditions and group definition before training.
 
+## Sprint 5 Occupancy Engine
+
+`parkvision.occupancy` associates vehicle detections and optional ResNet18 predictions with a validated ROI set. Detection boxes and instance-segmentation masks contribute overlap evidence. For each parking space, the engine produces `FREE`, `OCCUPIED` or `UNKNOWN`, validates transitions across consecutive frames and calculates the known-space occupancy ratio.
+
+```python
+from parkvision.occupancy import OccupancyEngine, OccupancyPolicy
+
+engine = OccupancyEngine(roi_set, OccupancyPolicy(confirmation_frames=3))
+snapshot = engine.evaluate(detections, predictions=predictions)
+```
+
+## Sprint 6 benchmark
+
+On 110,440 test spaces YOLOv8s reached 89.69% Macro-F1, 89.80% accuracy and 831.17 ms/frame on CPU. It missed 16.91% of occupied spaces. ResNet18 had the highest recall (91.63%). Selection followed review of test results.
+
+See the [scientific report and acceptance review](docs/sprint-reports/sprint-06-benchmark.md), [Phase 9 configuration](configs/models.yaml) and [Sprint 8 benchmark data](docs/sprint-reports/sprint-06/benchmark.json). The synthetic backend remains separate.
+
+With local manifests, prediction files, reports, checkpoint, the project environment, PyYAML and Matplotlib available, run `python scripts/audit_sprint06.py` from the repository root to verify the archived scores and regenerate the documentation exports. This runs no models.
+
 ## Testing and Code Quality
 
 Run `make check` or the commands in [testing](docs/testing.md). Sprint 1 through Sprint 4 unit tests use synthetic images, an MP4, fake captures, synthetic polygons, fake model outputs and manifest fixtures; they need no camera, GPU, model weights or large dataset. Run the HTTP smoke test after starting both services. CI checks Python with the `vision` extra and the frontend in separate jobs on pushes to `main` and manual runs.
 
 ## Development Roadmap
 
-Infrastructure → Acquisition → ROI Manager → Pretrained detectors → ResNet18 and datasets → Occupancy Engine → Benchmark → API and storage → Web integration and release. See [Plan.md](Plan.md).
+Sprint 7 is under final review. The [Sprint 8 handoff](docs/sprint-08-contracts.md) documents read-only connections and the scientific JSON export. Physical network camera trials remain outstanding. See [Plan.md](Plan.md).
 
 ## Team and Collaboration
 
@@ -223,7 +253,7 @@ flowchart LR
 
 ## Limitations and Future Work
 
-The Sprint 0 homepage reports API availability. Live monitoring, persistence, the benchmark, and parking settings are scheduled for later sprints. See the [Sprint 0 report](docs/sprint-reports/sprint-00.md) for executed checks.
+The Sprint 0 homepage reports API availability. The backend now serves recorded occupancy and annotated or synthetic images. Dashboard integration remains pending. See the [Sprint 0 report](docs/sprint-reports/sprint-00.md) for executed checks.
 
 ## Official References
 

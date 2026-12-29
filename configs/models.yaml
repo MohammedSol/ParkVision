@@ -1,7 +1,28 @@
-# Planned benchmark inventory. Runtime has no selected model yet.
-selected_model: null
+# Sprint 6 handoff only. Phase 9 has not connected this pipeline.
+selected_model: yolo
+pipeline:
+  version: 1
+  sha256: 1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a
+  device: cpu
+  classes: {1: bicycle, 2: car, 3: motorcycle, 5: bus, 7: truck}
+  class_filter: post_nms
+  input: {format: BGR, dtype: uint8, scope: full_frame, batch: 1}
+  preprocessing: {owner: ultralytics, resize: letterbox, rect: true, color: RGB, layout: BCHW, dtype: float32, divisor: 255}
+  detector: {size: 1280, confidence: 0.05, method: iou}
+  # Local predict defaults, not recorded in prediction JSONL
+  ultralytics_version: "8.4.228"
+  nms: {iou: 0.5, agnostic: false, max_det: 1000}
+  scoring: {box: xyxy, roi: polygon, coordinates: original_pixels, reduction: max, empty: 0.0}
+  occupation_threshold: 0.3028182733514817
+  decision: {operator: ">=", positive: OCCUPIED, negative: FREE}
+benchmark:
+  protocol: "Validation selects thresholds; test uses frozen thresholds."
+  candidates:
+    - yolo
+    - faster_rcnn
+    - resnet18
 candidates:
-  yolo: {task: detection, pretrained_on: COCO}
+  yolo: {weights: yolov8s.pt, task: detection, pretrained_on: COCO}
   faster_rcnn: {task: detection, pretrained_on: COCO}
   mask_rcnn: {task: instance_segmentation, pretrained_on: COCO}
   resnet18: {task: roi_classification, pretrained_on: ImageNet}

@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "dataset": "PKLot",
+  "selected_model": "yolo",
+  "positive_class": "OCCUPIED",
+  "latency_unit": "ms/frame",
+  "objective": "macro_f1",
+  "threshold_selection_partition": "validation",
+  "splits": {
+    "validation": {
+      "frames": 1339,
+      "results": [
+        {
+          "candidate": "faster_rcnn",
+          "threshold": 2.7761454544789826e-06,
+          "metrics": {
+            "total": 105506,
+            "true_positives": 24161,
+            "true_negatives": 59493,
+            "false_positives": 6200,
+            "false_negatives": 15652,
+            "unknown_count": 0,
+            "accuracy": 0.7928838170341024,
+            "precision": 0.7957906524818024,
+            "recall": 0.6068620802250522,
+            "f1": 0.6886026163536353,
+            "unknown_rate": 0.0,
+            "fps": 0.2685007504370995,
+            "latency_mean_ms": 3724.384376475945,
+            "latency_p50_ms": 3661.750299972482,
+            "latency_p95_ms": 4336.774120049085,
+            "f1_occupied": 0.6886026163536353,
+            "f1_free": 0.8448430111191582,
+            "macro_f1": 0.7667228137363967,
+            "balanced_accuracy": 0.7562418418722265,
+            "roc_auc": 0.7778741482198844,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.3931379197749479
+          }
+        },
+        {
+          "candidate": "resnet18",
+          "threshold": 0.9977358351712422,
+          "metrics": {
+            "total": 105506,
+            "true_positives": 35569,
+            "true_negatives": 62494,
+            "false_positives": 3199,
+            "false_negatives": 4244,
+            "unknown_count": 0,
+            "accuracy": 0.9294542490474476,
+            "precision": 0.917483491539414,
+            "recall": 0.8934016527264964,
+            "f1": 0.9052824474109518,
+            "unknown_rate": 0.0,
+            "fps": 0.206265351257528,
+            "latency_mean_ms": 4848.124000969374,
+            "latency_p50_ms": 4992.44349997025,
+            "latency_p95_ms": 8333.558680012356,
+            "f1_occupied": 0.9052824474109518,
+            "f1_free": 0.943797147193633,
+            "macro_f1": 0.9245397973022924,
+            "balanced_accuracy": 0.9223527223034549,
+            "roc_auc": 0.9744628373271366,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.10659834727350363
+          }
+        },
+        {
+          "candidate": "yolo",
+          "threshold": 0.3028182733514817,
+          "metrics": {
+            "total": 105506,
+            "true_positives": 31956,
+            "true_negatives": 65600,
+            "false_positives": 93,
+            "false_negatives": 7857,
+            "unknown_count": 0,
+            "accuracy": 0.9246488351373382,
+            "precision": 0.9970981933913695,
+            "recall": 0.802652399969859,
+            "f1": 0.8893712949820489,
+            "unknown_rate": 0.0,
+            "fps": 1.7633744670067277,
+            "latency_mean_ms": 567.0945217310923,
+            "latency_p50_ms": 555.9022000525147,
+            "latency_p95_ms": 715.9904900472611,
+            "f1_occupied": 0.8893712949820489,
+            "f1_free": 0.9428674092705713,
+            "macro_f1": 0.9161193521263101,
+            "balanced_accuracy": 0.9006183620113251,
+            "roc_auc": 0.9108037842581644,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.1973476000301409
+          }
+        }
+      ]
+    },
+    "test": {
+      "frames": 2338,
+      "results": [
+        {
+          "candidate": "faster_rcnn",
+          "threshold": 2.7761454544789826e-06,
+          "metrics": {
+            "total": 110440,
+            "true_positives": 45747,
+            "true_negatives": 36503,
+            "false_positives": 7468,
+            "false_negatives": 20722,
+            "unknown_count": 0,
+            "accuracy": 0.7447482796088374,
+            "precision": 0.8596636286761251,
+            "recall": 0.6882456483473499,
+            "f1": 0.7644630861268006,
+            "unknown_rate": 0.0,
+            "fps": 0.31639964888997785,
+            "latency_mean_ms": 3160.5597651839735,
+            "latency_p50_ms": 3043.2742499979213,
+            "latency_p95_ms": 3715.0533399486453,
+            "f1_occupied": 0.7644630861268006,
+            "f1_free": 0.721431677141389,
+            "macro_f1": 0.7429473816340948,
+            "balanced_accuracy": 0.7592032180696519,
+            "roc_auc": 0.8088759613545011,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.3117543516526501
+          }
+        },
+        {
+          "candidate": "resnet18",
+          "threshold": 0.9977358351712422,
+          "metrics": {
+            "total": 110440,
+            "true_positives": 60906,
+            "true_negatives": 36770,
+            "false_positives": 7201,
+            "false_negatives": 5563,
+            "unknown_count": 0,
+            "accuracy": 0.884425932633104,
+            "precision": 0.8942693115245129,
+            "recall": 0.9163068498096857,
+            "f1": 0.9051539650457734,
+            "unknown_rate": 0.0,
+            "fps": 0.5637481283663903,
+            "latency_mean_ms": 1773.8418092806182,
+            "latency_p50_ms": 1168.0838000029325,
+            "latency_p95_ms": 3833.900520019233,
+            "f1_occupied": 0.9051539650457734,
+            "f1_free": 0.8521041898405636,
+            "macro_f1": 0.8786290774431684,
+            "balanced_accuracy": 0.8762699107705271,
+            "roc_auc": 0.953801770287382,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.08369315019031429
+          }
+        },
+        {
+          "candidate": "yolo",
+          "threshold": 0.3028182733514817,
+          "metrics": {
+            "total": 110440,
+            "true_positives": 55229,
+            "true_negatives": 43945,
+            "false_positives": 26,
+            "false_negatives": 11240,
+            "unknown_count": 0,
+            "accuracy": 0.8979898587468309,
+            "precision": 0.9995294543480228,
+            "recall": 0.8308986143916713,
+            "f1": 0.9074463540468601,
+            "unknown_rate": 0.0,
+            "fps": 1.2031301816331688,
+            "latency_mean_ms": 831.165251496365,
+            "latency_p50_ms": 766.424499975983,
+            "latency_p95_ms": 1526.410084991949,
+            "f1_occupied": 0.9074463540468601,
+            "f1_free": 0.8863810561135987,
+            "macro_f1": 0.8969137050802294,
+            "balanced_accuracy": 0.9151536577905458,
+            "roc_auc": 0.9152290833787008,
+            "peak_memory_mb": null,
+            "false_negative_rate": 0.16910138560832869
+          }
+        }
+      ]
+    }
+  }
+}

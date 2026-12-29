@@ -1,3 +1,3 @@
-# Local data
-
-Use ignored directories raw/ for source media, processed/ for derived crops, and annotations/ for dataset labels and manifests. Record dataset provenance, camera, session or sequence IDs and partition rules in the experiment metadata. The samples/ directory documents how to use small synthetic fixtures. See [dataset protocol](../docs/datasets.md).
+version https://git-lfs.github.com/spec/v1
+oid sha256:5a19abe3f91beac832ce3458d30f255c37d6df209ef3bc5faf7a4cfcad910d78
+size 364

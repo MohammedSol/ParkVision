@@ -25,6 +25,15 @@ class DatasetRecord:
     timestamp: str | None = None
     group: str | None = None
     split: str | None = None
+    bbox: tuple[int, int, int, int] | None = None
+
+    def crop(self, image):
+        if self.bbox is None:
+            return image
+        x, y, right, bottom = self.bbox
+        if not (0 <= x < right <= image.shape[1] and 0 <= y < bottom <= image.shape[0]):
+            raise ValueError(f"Invalid crop {self.path}::{self.roi_id}")
+        return image[y:bottom, x:right]
 
     def __post_init__(self) -> None:
         for name in ("path", "camera_id", "session_id", "roi_id"):
@@ -45,6 +54,8 @@ class DatasetRecord:
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> DatasetRecord:
+        if value.get("bbox") is not None:
+            value = dict(value, bbox=tuple(value["bbox"]))
         return cls(**value)
 
 

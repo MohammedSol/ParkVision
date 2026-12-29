@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test("benchmark changes splits, rankings and matrix units independently", async ({ page }) => {
+  await page.goto("/benchmark");
+  await expect(page.getByRole("button",{name:"Test",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator(".bm-kpis .metric")).toHaveText(["89.69%","91.52%","831.17 ms"]);
+  await expect(page.locator(".bm-protocol dd")).toHaveText(["2,338","110,440","43,971","66,469"]);
+  await expect(page.getByText("Not measured",{exact:true})).toHaveCount(3);
+  const quality = page.getByRole("combobox",{name:"Classification metric"});
+  const cpu = page.getByRole("combobox",{name:"CPU metric"});
+  await quality.selectOption("recall");
+  await expect(page.locator(".bm-leader").first()).toContainText("ResNet18");
+  await cpu.selectOption("latency_p95_ms");
+  await expect(page.locator(".bm-leader").last()).toContainText("YOLOv8s");
+  await page.getByRole("button",{name:"Row %"}).click();
+  await expect(page.locator('[data-cell="FN"]').first()).toContainText("16.91%");
+  await page.getByRole("button",{name:"Validation"}).click();
+  await expect(page.locator(".bm-selected strong")).toHaveText("YOLOv8s");
+  await expect(page.locator(".bm-protocol dd")).toHaveText(["1,339","105,506","65,693","39,813"]);
+  await expect(page.locator(".bm-kpis .metric").first()).toHaveText("91.61%");
+  await page.getByRole("button",{name:"Counts"}).click();
+  await expect(page.locator('[data-cell="FN"]').first()).toContainText("7,857");
+  await quality.selectOption("macro_f1");
+  await expect(page.locator(".bm-leader").first()).toContainText("ResNet18");
+  await page.getByRole("button",{name:"Test",exact:true}).click();
+  await expect(page.locator(".bm-leader").first()).toContainText("YOLOv8s");
+  await expect(page.locator(".bm-notes")).toContainText("No independent test");
+  await expect(page.locator(".bm-notes")).toContainText("Mask R-CNN was excluded");
+  await expect(page.locator(".bm-notes")).toContainText("5,677 fewer false negatives");
+  await expect(page.locator(".bm-matrices")).not.toContainText("Mask R-CNN");
+});

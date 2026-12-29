@@ -12,7 +12,7 @@ Le Sprint 0 établit le monorepo, l’API de santé, l’accueil Next.js, les en
 
 ## Stratégie IA et datasets
 
-Évaluer YOLO et Faster R-CNN en détection et Mask R-CNN en segmentation à partir de poids COCO. Pour ResNet18, partir d’ImageNet et entraîner la tête binaire avec backbone gelé sur CNRPark+EXT. Ajuster partiellement le backbone si la validation le justifie. Comparer les quatre pipelines sur les mêmes places annotées de PKLot, choisir les seuils sur validation et réserver le test final à l’évaluation du candidat verrouillé. Garder un seul défaut en production.
+Le protocole initial prévoyait quatre pipelines et un candidat verrouillé avant le test. Le bilan du Sprint 6 documente le périmètre réalisé et les écarts. YOLOv8s est le seul modèle retenu pour la future intégration.
 
 Rapporter accuracy, précision, rappel, F1, matrice de confusion, taux UNKNOWN, FPS, distribution de latence et pic GPU lorsque mesurable. Préciser le traitement des UNKNOWN dans les métriques et publier la couverture. Mesurer la mAP des boîtes ou masques uniquement avec la vérité terrain correspondante. Réserver les données personnalisées aux essais terrain et à une éventuelle adaptation. Grouper les partitions par caméra, session ou séquence. Voir [datasets](docs/datasets.md).
 
@@ -160,6 +160,10 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 **Responsable** · Mohammed
 
+**Bilan** · [Audit scientifique et décision](docs/sprint-reports/sprint-06-benchmark.md) finalisés. YOLOv8s validé pour le compromis qualité/latence. [Contrat Phase 9](configs/models.yaml) et [résultats Sprint 8](docs/sprint-reports/sprint-06/benchmark.json) disponibles. Clôture fonctionnelle validée avec réserves scientifiques acceptées.
+
+### Référence initiale pour la recette
+
 **Objectif** · Fixer protocole et critères de qualité/latence.
 
 - **Prérequis** · Sprint 5 validé, manifeste commun et test final isolé
@@ -180,9 +184,19 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 **Responsable** · Ahmed
 
-**Objectif** · Créer schémas SQLAlchemy et migrations Alembic.
+**Objectif** · Persister les états et agrégats, isoler le worker et exposer les observations et images via une API HTTP versionnée.
 
-- **Prérequis** · Sprint 6 validé et modèle sélectionné
+**État en Phase 9.4** · Recette finale du backend. Validation finale et publication en attente. [Rapport technique et critères de clôture](docs/sprint-reports/sprint-07.md).
+
+| Lot | État constaté |
+|---|---|
+| 1 à 3 · Contrats, migrations et persistance | SQLite, reprise et atomicité vérifiées sur bases temporaires |
+| 4 et 5 · API et statistiques | Routes de lecture et agrégats vérifiés |
+| 6 et 7 · Worker et JPEG | Simulation et relecture vidéo validées localement. Voir la recette Docker ci-dessous. |
+| 8 · Documentation et recette ciblée | [Contrat HTTP](docs/api.md), [guides](docs/backend.md) et [passage de relais](docs/sprint-08-contracts.md) préparés |
+| 9 · Intégration réelle | Phases 9.1 à 9.3 validées. [9.4 · Docker et recette finale](docs/sprint-reports/sprint-07.md#phase-94) soumise à validation. Sprint 8 non commencé |
+
+- **Prérequis pour l’intégration réelle** · Sprint 6 validé et modèle sélectionné. Le développement synthétique en parallèle ne vaut pas validation de ce prérequis.
 - **Tâches techniques** · Créer schémas SQLAlchemy et migrations Alembic, enregistrer historique et agrégats, isoler l’inférence dans un worker, exposer les contrats API et documenter le transport des images et états.
 - **Modules** · parkvision.storage, parkvision.analytics, parkvision.inference, apps/api
 - **Fichiers ou composants** · Migrations, worker, endpoints et OpenAPI
@@ -200,7 +214,7 @@ Une seule personne travaille sur `main` à la fois. Le responsable commence par 
 
 **Responsable** · Farah
 
-**Objectif** · Construire Overview.
+**Objectif** · Construire les cinq écrans et valider le parcours complet. [Contrats de lecture et lacunes connues](docs/sprint-08-contracts.md). Le sprint reste à démarrer.
 
 - **Prérequis** · Sprint 7 validé et endpoints disponibles
 - **Tâches techniques** · Construire Overview, Live Monitoring, Analytics, Model Benchmark et Parking Settings. Ajouter Recharts et Lucide React pour les besoins réels, traiter chargement, erreurs et déconnexion, préparer la démonstration.

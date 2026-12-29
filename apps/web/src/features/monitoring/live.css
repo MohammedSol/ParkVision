@@ -1,0 +1,43 @@
+.live { display: grid; gap: var(--gap); grid-template-columns: minmax(0,1fr); }
+.live .page-heading, .live-actions, .live-caption, .live-actions button {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.live .page-heading { margin: 0; }
+.live .field { font-size: 13px; min-width: 0; max-width: 100%; }
+.live .field select { min-width: 0; width: 100%; }
+.live-actions, .live-caption, .supervision { font-size: 13px; color: var(--muted); }
+.live-actions button { min-height: 38px; }
+.live-grid { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 2.35fr) minmax(275px, 1fr); }
+.live h2 { font-size: 18px; color: var(--text); }
+.viewer { position: relative; padding: 0; display: flex; flex-direction: column; }
+.viewer:has(.capture button) .live-caption:first-child { padding-right: 62px; min-height: 60px; }
+.live-caption { justify-content: flex-start; padding: 14px 18px; }
+.live-caption > :last-child { margin-left: auto; }
+.live-caption strong { color: var(--unknown); }
+.live-stage { display: grid; place-items: center; flex: 1; background: #040c17; min-height: 240px; }
+.live-stage [role=status] { display: grid; place-items: center; gap: 12px; }
+.capture { width: 100%; }
+.capture img { width: 100%; height: auto; object-fit: contain; }
+.capture:fullscreen img { height: 100%; }
+.capture button { position: absolute; top: 8px; right: 8px; background: #07111fce; }
+.supervision dl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; margin-top: 12px; }
+.supervision dt, .supervision dd { padding: 10px 0; }
+.supervision dd { text-align: right; padding-left: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
+.supervision .badge { margin-left: auto; }
+.live-metrics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: var(--gap); }
+.live-metrics .surface { padding: 16px; font-size: 14px; }
+.live-metrics .surface:nth-child(2) dd { color: var(--free); }
+.live-metrics .surface:nth-child(3) dd { color: var(--occupied); }
+.live-metrics .surface:nth-child(4) dd { color: var(--unknown); }
+.live .table-wrap { font-size: 14px; }
+@media (max-width: 1100px) {
+  .live-grid { grid-template-columns: minmax(0,1fr); }
+  .supervision dt, .supervision dd { padding-block: 5px; }
+  .live-metrics { grid-template-columns: repeat(auto-fit,minmax(134px,1fr)); }
+}
+@media (max-width: 540px) {
+  .live .field { width: 100%; }
+  .live-caption { gap: 6px; padding: 12px; }
+  .live-stage { min-height: 150px; }
+  .live .badge { font-size: 12px; padding: 4px 6px; }
+}

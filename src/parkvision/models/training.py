@@ -27,7 +27,7 @@ class OccupancyCropDataset:
         image = cv2.imread(record.path, cv2.IMREAD_COLOR)
         if image is None:
             raise FileNotFoundError(record.path)
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        image = cv2.cvtColor(record.crop(image), cv2.COLOR_BGR2RGB)
         from PIL import Image
 
         return self.transform(Image.fromarray(image)), CLASS_NAMES.index(record.label)

@@ -1,25 +1,30 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Server, ServerOff } from "lucide-react";
+import { get } from "@/lib/api/client";
 import type { BackendHealth } from "@/types/health";
 
 export function BackendStatus({ health }: { health: BackendHealth }) {
+  const check = useQuery<BackendHealth>({
+    queryKey: ["backend-health"],
+    initialData: health,
+    staleTime: 15000,
+    refetchInterval: 30000,
+    networkMode: "always",
+    queryFn: async ({ signal }) => {
+      const result = await get("/health", { signal, timeoutMs: 2500 });
+      return result.status === "ok" && result.service === "parkvision-api" &&
+        typeof result.version === "string" && result.version.length > 0
+        ? { connected: true, version: result.version } : { connected: false };
+    },
+  });
+  const connected = !check.isError && check.data.connected;
+  const Icon = connected ? Server : ServerOff;
   return (
-    <section
-      aria-labelledby="backend-title"
-      data-backend-status={health.connected ? "connected" : "unavailable"}
-      className="mt-12 border-y border-slate-700 py-6"
-    >
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className={
-          health.connected ? "size-2 rounded-full bg-teal-400" : "size-2 rounded-full bg-amber-400"
-        } />
-        <h2 id="backend-title" className="font-semibold">
-          {health.connected ? "Backend connecté" : "Backend indisponible"}
-        </h2>
-      </div>
-      <p className="mt-2 text-sm leading-relaxed text-slate-300">
-        {health.connected
-          ? `L’API FastAPI répond · version ${health.version}`
-          : "La vérification a échoué. Vérifiez que FastAPI est démarré, puis actualisez la page."}
-      </p>
-    </section>
+    <span role="status" className="connection" data-backend-status={connected ? "connected" : "unavailable"}>
+      <Icon size={16} aria-hidden="true" />
+      API {connected ? "connected" : "unavailable"}
+    </span>
   );
 }

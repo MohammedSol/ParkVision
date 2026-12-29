@@ -1,0 +1,11 @@
+.debug { display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr); }
+.debug > button { justify-self:start; }
+.debug dl, .debug-options { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.debug dl div { padding:12px; border-radius:10px; background:var(--rail); }
+.debug dt { font-size:13px; }
+.debug dd { font-weight:650; font-size:18px; font-variant-numeric:tabular-nums; }
+.debug-options label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+.debug > svg { width:100%; height:auto; border-radius:10px; }
+.debug svg :is(rect,polygon) { vector-effect:non-scaling-stroke; }
+.debug polygon { cursor:pointer; }
+.debug text { fill:white; stroke:var(--bg); stroke-width:3px; paint-order:stroke; pointer-events:none; font-weight:650; }

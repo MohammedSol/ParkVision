@@ -1,0 +1,26 @@
+services:
+  api:
+    build:
+      target: api-vision
+      args:
+        VISION_BASE: ${PARKVISION_VISION_BASE:-vision-system}
+    volumes:
+      - frames:/var/lib/parkvision/frames:rw
+      - type: bind
+        source: ./yolov8s.pt
+        target: /app/yolov8s.pt
+        read_only: true
+        bind: {create_host_path: false}
+    environment:
+      PARKVISION_CAMERA_MANAGEMENT_ENABLED: "true"
+      PARKVISION_CAMERA_URLS: ${PARKVISION_CAMERA_URLS:-[]}
+      PARKVISION_IMAGE_ANALYSIS_ENABLED: "true"
+      PARKVISION_IMAGE_ANALYSIS_CONFIG: /app/configs/models.yaml
+      PARKVISION_VIDEO_ANALYSIS_ENABLED: "true"
+      PARKVISION_VIDEO_MAX_MB: ${PARKVISION_VIDEO_MAX_MB:-100}
+      PARKVISION_VIDEO_MAX_SECONDS: ${PARKVISION_VIDEO_MAX_SECONDS:-120}
+      PARKVISION_VIDEO_TTL_SECONDS: ${PARKVISION_VIDEO_TTL_SECONDS:-1800}
+  web:
+    environment:
+      PARKVISION_VIDEO_MAX_MB: ${PARKVISION_VIDEO_MAX_MB:-100}
+      PARKVISION_VIDEO_MAX_SECONDS: ${PARKVISION_VIDEO_MAX_SECONDS:-120}
