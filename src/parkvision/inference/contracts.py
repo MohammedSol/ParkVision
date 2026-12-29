@@ -39,6 +39,13 @@ class PredictionProvider(Protocol):
 YOLO_PIPELINE = "yolov8s-iou-v1-temporal3"
 
 
+MANAGED_PIPELINES = {
+    f"yolov8s-iou-v1-{kind}-t{n}"
+    for kind in ("replay", "phone", "ip")
+    for n in (1, 2, 3)
+}
+
+
 class EndOfRecording(SourceUnavailableError):
     """Normal end of a finite recording after at least one frame."""
 

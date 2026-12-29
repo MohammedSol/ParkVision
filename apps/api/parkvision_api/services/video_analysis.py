@@ -131,11 +131,30 @@ class VideoService:
                 raise HTTPException(429, "Job storage full. Retry after expiry.")
             key = uuid4().hex
             job = Job(upload, self.root / (key + ".mp4"))
+            if not self.images.compute.acquire(blocking=False):
+                raise HTTPException(
+                    409, "Vision busy. Stop monitoring or wait for analysis."
+                )
             self.jobs[key] = job
-            self.pool.submit(
-                self._run, job, rois, request.sampling, request.confirmation_frames
-            )
+            try:
+                self.pool.submit(
+                    self._reserved_run,
+                    job,
+                    rois,
+                    request.sampling,
+                    request.confirmation_frames,
+                )
+            except Exception:
+                self.jobs.pop(key)
+                self.images.compute.release()
+                raise
             return self._status(key, job)
+
+    def _reserved_run(self, *args):
+        try:
+            self._run(*args)
+        finally:
+            self.images.compute.release()
 
     def _run(self, job, rois, rate, confirmation_frames):
         def progress(done, total):

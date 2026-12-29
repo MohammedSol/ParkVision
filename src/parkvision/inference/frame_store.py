@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 from time import sleep
 
-from parkvision.inference.contracts import YOLO_PIPELINE
+from parkvision.inference.contracts import MANAGED_PIPELINES, YOLO_PIPELINE
 from parkvision.storage.repositories import StoredSnapshot
 
 MAX_BYTES = 4 * 1024 * 1024
@@ -25,7 +25,7 @@ class FrameMismatch(ValueError):
 
 
 def is_synthetic(record: StoredSnapshot) -> bool:
-    return record.pipeline_version != YOLO_PIPELINE
+    return record.pipeline_version not in {YOLO_PIPELINE, *MANAGED_PIPELINES}
 
 
 def _metadata(record: StoredSnapshot) -> bytes:

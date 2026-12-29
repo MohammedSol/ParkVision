@@ -5,12 +5,15 @@ services:
       args:
         VISION_BASE: ${PARKVISION_VISION_BASE:-vision-system}
     volumes:
+      - frames:/var/lib/parkvision/frames:rw
       - type: bind
         source: ./yolov8s.pt
         target: /app/yolov8s.pt
         read_only: true
         bind: {create_host_path: false}
     environment:
+      PARKVISION_CAMERA_MANAGEMENT_ENABLED: "true"
+      PARKVISION_CAMERA_URLS: ${PARKVISION_CAMERA_URLS:-[]}
       PARKVISION_IMAGE_ANALYSIS_ENABLED: "true"
       PARKVISION_IMAGE_ANALYSIS_CONFIG: /app/configs/models.yaml
       PARKVISION_VIDEO_ANALYSIS_ENABLED: "true"

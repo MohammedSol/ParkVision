@@ -49,6 +49,13 @@ class Camera(Base):
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
 
 
+class CameraSource(Base):
+    __tablename__ = "camera_sources"
+
+    camera_id: Mapped[str] = mapped_column(ForeignKey("cameras.id"), primary_key=True)
+    config: Mapped[dict] = mapped_column(JSON)
+
+
 class ParkingSpace(Base):
     __tablename__ = "parking_spaces"
     __table_args__ = (

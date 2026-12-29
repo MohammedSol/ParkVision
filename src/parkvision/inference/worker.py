@@ -110,6 +110,8 @@ class Worker:
                             pending = self.provider.predict(
                                 self.camera_id, rois, datetime.now(UTC)
                             )
+                            if self.stop_event.is_set():
+                                break
                             if pending.camera_id != self.camera_id:
                                 raise ValueError("Provider camera mismatch")
                             self.camera_status = CameraStatus.ONLINE

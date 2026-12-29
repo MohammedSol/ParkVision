@@ -16,6 +16,7 @@ export function HEAD() {
 
 export async function GET(request: Request) {
   if (request.method !== "GET") return HEAD();
+  if (new URL(request.url).pathname.startsWith(prefix + sourcePath)) return sources(request);
   if (new URL(request.url).pathname.startsWith(prefix + videoPath)) return video(request);
   return forward(request, false);
 }
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (request.method !== "POST") return HEAD();
   const url = new URL(request.url);
+  if (url.pathname.startsWith(prefix + sourcePath)) return sources(request);
   if (url.pathname.startsWith(prefix + videoPath)) return video(request);
   if (url.pathname !== prefix + analysisPath || url.search) return failure(404, "Unsupported route or query");
   if (request.headers.get("sec-fetch-site") === "cross-site") return failure(403, "Cross-site upload");
@@ -156,5 +158,42 @@ async function video(request: Request) {
     return abort.signal.aborted ? failure(504, "Video timeout") : failure(502, "Video API unavailable");
   } finally {
     clearTimeout(timer);
+  }
+}
+
+const sourcePath = "/api/v1/sources";
+
+async function sources(request: Request) {
+  const url = new URL(request.url);
+  const suffix = url.pathname.slice((prefix+sourcePath).length);
+  const write = request.method==="POST";
+  if(url.search || (suffix && (!write || (suffix!=="/test" &&
+    !/^\/[A-Za-z0-9][A-Za-z0-9_-]{0,47}\/(start|stop|restart)$/.test(suffix)))))
+    return failure(404,"Unsupported source route");
+  const host=request.headers.get("host") ?? "";
+  const origin=request.headers.get("origin");
+  if(!/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/i.test(host) ||
+     (origin && origin!=="http://"+host && origin!=="https://"+host) ||
+     request.headers.get("sec-fetch-site")==="cross-site") return failure(403,"Local access only");
+  const headers=new Headers();
+  const init:RequestInit & {duplex?:"half"}={method:request.method,headers,
+    signal:AbortSignal.any([request.signal,AbortSignal.timeout(30000)]),redirect:"error",cache:"no-store"};
+  if(write){
+    const length=request.headers.get("content-length") ?? "";
+    if(!request.body || !/^\d+$/.test(length)) return failure(411,"Content-Length required");
+    if(Number(length)>2097152) return failure(413,"Configuration too large");
+    if(request.headers.get("content-type")!=="application/json") return failure(415,"JSON required");
+    headers.set("content-type","application/json");
+    headers.set("content-length",length);
+    init.duplex="half";
+    init.body=request.body;
+  }
+  try {
+    const target=new URL(sourcePath+suffix,process.env.PARKVISION_API_URL ?? "http://127.0.0.1:8000");
+    const upstream=await fetch(target,init);
+    return new Response(upstream.body,{status:upstream.status,headers:{"Cache-Control":"no-store",
+      "Content-Type":"application/json","X-Content-Type-Options":"nosniff"}});
+  } catch {
+    return failure(502,"Source service unavailable");
   }
 }

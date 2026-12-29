@@ -45,6 +45,40 @@ La première observation initialise l'état de chaque place dans les trois modes
 
 Le sélecteur est verrouillé pendant le traitement. Après la fin, changer de mode masque le résultat précédent et permet de relancer **Analyze Video** sur le même dépôt. Exporter d'abord les résultats à conserver. Le mode figure dans le bandeau du MP4, les résultats, les diagnostics et leurs exports JSON et CSV. Il ne s'applique ni aux images fixes ni au suivi en direct.
 
+### Recette parking1 à 1 FPS
+
+Trois analyses YOLOv8s CPU lancées successivement depuis Chrome sur `parking1.mp4` et `parking1_rois.json`. Les sept images analysées (indices 0, 30, 60, 90, 120, 150, 180) donnent les mêmes boîtes, confiances, IoU maximaux, associations et états bruts dans les trois exécutions. Les 11 places fournissent 77 décisions. La référence visuelle du [diagnostic initial](detection-diagnostics.md) exclut A009 à la frame 150, ambiguë. Les métriques de classification portent donc sur 76 décisions, dont 20 occupations. Cette référence n'a pas été validée indépendamment.
+
+| Mode | VP / VN / FP / FN | Accuracy | Precision | Recall | F1 | Fausses disponibilités |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Instant detection | 20 / 55 / 1 / 0 | 98,68 % | 95,24 % | 100 % | 97,56 % | 0/55 (0 %) |
+| Balanced | 3 / 53 / 3 / 17 | 73,68 % | 50 % | 15 % | 23,08 % | 17/70 (24,29 %) |
+| Stable | 0 / 56 / 0 / 20 | 73,68 % | indéfinie | 0 % | 0 % | 20/76 (26,32 %) |
+
+La classe positive est OCCUPIED. Le taux de fausse disponibilité est FN/(FN+VN). La précision est indéfinie sans prédiction positive. Les mesures temporelles suivantes portent sur les 77 états, sans besoin de référence.
+
+| Mode | Places occupées aux sept mesures | Accord avec le brut | Transitions | Retard moyen | Oscillations |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Instant detection | 0, 0, 4, 6, 0, 2, 9 | 77/77 | 25 | 0 s | 7 |
+| Balanced | 0, 0, 0, 2, 2, 0, 2 | 58/77 | 6 | 1,001 s | 0 |
+| Stable | 0, 0, 0, 0, 0, 0, 0 | 56/77 | 0 | non mesurable | 0 |
+
+Pour chaque changement effectivement publié, le retard est le temps vidéo écoulé depuis la première décision brute de la série consécutive qui le confirme. L'initialisation est exclue. Chaque séquence A → B → A d'une même place sur trois mesures successives compte comme une oscillation. Ces retours peuvent traduire un mouvement réel. Le mode Stable ne confirme aucune transition sur ce clip. Sa fenêtre théorique de trois observations correspond à environ 2 s supplémentaires si l'état persiste.
+
+À 6,006 s, huit places sont occupées dans la référence. Instant detection reconnaît les huit et conserve le faux positif A004. Balanced conserve A004 et A005, soit une seule occupation correcte. Stable publie onze places libres. Le choix d'Instant detection est recommandé pour cet accéléré. Cette seule vidéo ne justifie pas de changer le défaut sur les flux continus.
+
+Pour rejouer les trois essais sur l'instance de recette, depuis la racine du dépôt avec les deux fichiers originaux dans Downloads et Chrome installé, exécuter dans PowerShell la séquence suivante. La variable `PARKVISION_VIDEO_TEST` indique un nouveau dossier de sortie pour les observations, captures et exports de chaque mode.
+
+```powershell
+$env:PARKVISION_PARKING1_DIR = "$HOME\Downloads"
+$env:PARKVISION_VIDEO_TEST = Join-Path $PWD (".local\stabilization-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $env:PARKVISION_VIDEO_TEST
+$env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:13090'
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+Set-Location apps/web
+npm.cmd run test:e2e -- --workers=1 --output="$env:PARKVISION_VIDEO_TEST\play" diagnostics.spec.ts
+```
+
 ## Contrat et cycle de vie
 
 Le navigateur utilise le préfixe de relais `/api/parkvision` suivi des chemins FastAPI ci-dessous. Le relais ne transmet que les méthodes prévues et les identifiants hexadécimaux de 32 caractères. Les uploads et le MP4 sont transférés en flux. FastAPI utilise les fichiers multipart temporaires de Starlette puis copie par blocs dans un dossier privé. Les POST requièrent Content-Length. La vidéo est envoyée une fois.

@@ -1321,6 +1321,162 @@
           }
         }
       }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "tags": [
+          "Camera sources"
+        ],
+        "summary": "Inventory",
+        "operationId": "inventory_api_v1_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inventory"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Camera sources"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Save"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/test": {
+      "post": {
+        "tags": [
+          "Camera sources"
+        ],
+        "summary": "Probe",
+        "operationId": "probe_api_v1_sources_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Probe"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tested"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/{camera_id}/{action}": {
+      "post": {
+        "tags": [
+          "Camera sources"
+        ],
+        "summary": "Command",
+        "operationId": "command_api_v1_sources__camera_id___action__post",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+              "title": "Camera Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "restart"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1831,6 +1987,56 @@
         ],
         "title": "ImageSpaceState"
       },
+      "Inventory": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "starting",
+              "running",
+              "stopping",
+              "restarting"
+            ],
+            "title": "Phase"
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy"
+          },
+          "network_enabled": {
+            "type": "boolean",
+            "title": "Network Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "active",
+          "phase",
+          "busy",
+          "network_enabled"
+        ],
+        "title": "Inventory"
+      },
       "LatestResponse": {
         "properties": {
           "id": {
@@ -2221,6 +2427,62 @@
         ],
         "title": "Preview"
       },
+      "Probe": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "phone",
+              "ip"
+            ],
+            "title": "Kind"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          },
+          "camera_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Url"
+          },
+          "existing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Probe"
+      },
       "Ready": {
         "properties": {
           "status": {
@@ -2232,6 +2494,72 @@
         },
         "type": "object",
         "title": "Ready"
+      },
+      "Save": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "interval": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Interval"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Confirmation Frames"
+          },
+          "loop": {
+            "type": "boolean",
+            "title": "Loop"
+          },
+          "camera_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Camera Id"
+          },
+          "ticket": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Ticket"
+          },
+          "rois": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Rois"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "interval",
+          "confirmation_frames",
+          "loop",
+          "camera_id",
+          "ticket",
+          "rois"
+        ],
+        "title": "Save"
       },
       "ServiceInfo": {
         "properties": {
@@ -2316,6 +2644,74 @@
           "occupancy_ratio"
         ],
         "title": "SnapshotResponse"
+      },
+      "Source": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name"
+          },
+          "interval": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Interval"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Confirmation Frames"
+          },
+          "loop": {
+            "type": "boolean",
+            "title": "Loop"
+          },
+          "camera_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+            "title": "Camera Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "phone",
+              "ip"
+            ],
+            "title": "Kind"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Revision"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "interval",
+          "confirmation_frames",
+          "loop",
+          "camera_id",
+          "kind",
+          "revision",
+          "width",
+          "height"
+        ],
+        "title": "Source"
       },
       "SpaceCounts": {
         "properties": {
@@ -2564,6 +2960,35 @@
           "error"
         ],
         "title": "Status"
+      },
+      "Tested": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Ticket"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "first_frame": {
+            "type": "string",
+            "title": "First Frame"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "width",
+          "height",
+          "first_frame"
+        ],
+        "title": "Tested"
       },
       "ValidationError": {
         "properties": {

@@ -12,8 +12,10 @@ from parkvision_api.routers import router
 from parkvision_api.routers.image_analysis import (
     router as image_analysis_router,
 )
+from parkvision_api.routers.sources import router as source_router
 from parkvision_api.routers.video_analysis import router as video_router
 from parkvision_api.services.image_analysis import ImageAnalysisService
+from parkvision_api.services.source_manager import SourceManager
 from parkvision_api.services.video_analysis import VideoService
 
 logger = logging.getLogger("uvicorn.error.parkvision")
@@ -37,10 +39,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             VideoService(settings, images) if settings.video_analysis_enabled else None
         )
         app.state.video_analysis = videos
+        manager = (
+            SourceManager(settings, app.state.engine, images, videos)
+            if (
+                settings.camera_management_enabled
+                and videos
+                and app.state.engine is not None
+            )
+            else None
+        )
+        app.state.sources = manager
         try:
             yield
         finally:
             try:
+                if manager:
+                    manager.close()
                 if videos:
                     videos.close()
                 images.close()
@@ -70,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(image_analysis_router, prefix="/api/v1")
     app.include_router(video_router, prefix="/api/v1")
+    app.include_router(source_router, prefix="/api/v1")
     return app
 
 

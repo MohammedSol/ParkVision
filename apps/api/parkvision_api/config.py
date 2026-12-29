@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     database_path: Path = Path(".local/parkvision.sqlite3")
     frames_dir: Path = Path(".local/frames")
     worker_stale_after_seconds: PositiveInt = 30
+    camera_management_enabled: bool = False
+    camera_urls: list[str] = []
+    camera_auth_file: Path | None = None
     video_analysis_enabled: bool = False
     video_max_mb: PositiveInt = 100
     video_max_seconds: PositiveInt = 120

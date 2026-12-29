@@ -371,6 +371,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory */
+        get: operations["inventory_api_v1_sources_get"];
+        put?: never;
+        /** Save */
+        post: operations["save_api_v1_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe */
+        post: operations["probe_api_v1_sources_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{camera_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Command */
+        post: operations["command_api_v1_sources__camera_id___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -576,6 +628,22 @@ export interface components {
             /** Evidence */
             evidence: string;
         };
+        /** Inventory */
+        Inventory: {
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /** Active */
+            active: string | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "idle" | "starting" | "running" | "stopping" | "restarting";
+            /** Busy */
+            busy: boolean;
+            /** Network Enabled */
+            network_enabled: boolean;
+        };
         /** LatestResponse */
         LatestResponse: {
             /** Id */
@@ -718,6 +786,20 @@ export interface components {
             /** First Frame */
             first_frame: string;
         };
+        /** Probe */
+        Probe: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "replay" | "phone" | "ip";
+            /** Upload Id */
+            upload_id?: string | null;
+            /** Camera Url */
+            camera_url?: string | null;
+            /** Existing */
+            existing?: string | null;
+        };
         /** Ready */
         Ready: {
             /**
@@ -726,6 +808,25 @@ export interface components {
              * @constant
              */
             status: "ready";
+        };
+        /** Save */
+        Save: {
+            /** Name */
+            name: string;
+            /** Interval */
+            interval: number;
+            /** Confirmation Frames */
+            confirmation_frames: number;
+            /** Loop */
+            loop: boolean;
+            /** Camera Id */
+            camera_id: string;
+            /** Ticket */
+            ticket: string;
+            /** Rois */
+            rois: string;
+            /** Revision */
+            revision?: string | null;
         };
         /** ServiceInfo */
         ServiceInfo: {
@@ -762,6 +863,30 @@ export interface components {
             unknown_count: number;
             /** Occupancy Ratio */
             occupancy_ratio: number | null;
+        };
+        /** Source */
+        Source: {
+            /** Name */
+            name: string;
+            /** Interval */
+            interval: number;
+            /** Confirmation Frames */
+            confirmation_frames: number;
+            /** Loop */
+            loop: boolean;
+            /** Camera Id */
+            camera_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "replay" | "phone" | "ip";
+            /** Revision */
+            revision: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
         };
         /** SpaceCounts */
         SpaceCounts: {
@@ -833,6 +958,17 @@ export interface components {
             remaining: number | null;
             /** Error */
             error: string | null;
+        };
+        /** Tested */
+        Tested: {
+            /** Ticket */
+            ticket: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** First Frame */
+            first_frame: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1970,6 +2106,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoDiagnostics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inventory_api_v1_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventory"];
+                };
+            };
+        };
+    };
+    save_api_v1_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Save"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probe_api_v1_sources_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Probe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tested"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    command_api_v1_sources__camera_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camera_id: string;
+                action: "start" | "stop" | "restart";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

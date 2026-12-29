@@ -102,6 +102,8 @@ def analyze_image(
             detail="Image exceeds the 10 MB limit",
         )
 
+    if not service.compute.acquire(blocking=False):
+        raise HTTPException(409, "Vision busy. Stop monitoring or wait for analysis.")
     try:
         return service.analyze(image_bytes, rois, image.content_type)
 
@@ -124,3 +126,5 @@ def analyze_image(
             status_code=500,
             detail="Image analysis failed",
         ) from exc
+    finally:
+        service.compute.release()

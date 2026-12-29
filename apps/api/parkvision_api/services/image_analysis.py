@@ -13,6 +13,7 @@ class ImageAnalysisService:
         self._config = config
         self._analyzer = None
         self._lock = Lock()
+        self.compute = Lock()
 
     def analyze(
         self,
