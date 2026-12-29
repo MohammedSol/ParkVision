@@ -1,0 +1,14 @@
+.va video { display: block; width: 100%; max-height: 68vh; background: var(--bg); border-radius: 10px; }
+.va summary { color: var(--cyan); cursor: pointer; padding-block: 8px; }
+.va progress { width: 100%; accent-color: var(--cyan); margin-block: 10px; }
+.va-clock { justify-content: space-between; font-variant-numeric: tabular-nums; margin: 14px 0 6px; }
+.va-clock strong { color: var(--cyan); }
+.va-current > :nth-child(2) dd { color: var(--free); }
+.va-current > :nth-child(3) dd { color: var(--occupied); }
+.va-current > :nth-child(4) dd { color: var(--unknown); }
+.va-plots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); }
+.va-plots .plot { height: 250px; }
+.va .ia-grow { min-width: 0; }
+@media(max-width:1100px) { .va-plots { grid-template-columns:minmax(0,1fr); } }
+.va-guidance { flex: 1 1 270px; font-size: 14px; }
+.va-guidance strong { color: var(--cyan); }

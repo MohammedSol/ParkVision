@@ -22,7 +22,8 @@ Use polygonal regions of interest (ROIs) with either vehicle detection, instance
 | Sprint 6 | YOLOv8s selected. Functional acceptance approved with documented scientific limitations. |
 | Implemented | Sprint 5 occupancy association and temporal validation |
 | Validated locally | Sprint 7 mock and CPU YOLOv8s workers, SQLite history, hourly and daily analytics, 12 GET routes, supervision and verified JPEG delivery on recordings. |
-| Still open | Physical camera trials, final sign-off and Sprint 8 dashboard. |
+| Implemented | Dashboard and [Image Analysis](docs/image-analysis.md). Upload a still photo, draw spaces or load regions, then review and export YOLOv8s occupancy independently of live history. |
+| Still open | Physical camera trials and final sign-off. |
 
 ### Backend handoff
 
@@ -88,7 +89,7 @@ COCO and ImageNet provide pretrained weights. CNRPark+EXT supports ResNet18 trai
 
 ## Technology Stack
 
-Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Alembic. Next.js App Router, React, TypeScript, Tailwind CSS, ESLint and npm. Pytest, HTTPX, Ruff, Docker Compose and GitHub Actions. OpenCV, NumPy, Shapely, PyTorch, Torchvision, Ultralytics, scikit-learn, pandas, Matplotlib and MLflow are optional Python profiles. Recharts and Lucide React are planned for the dashboard sprint.
+Python 3.11, uv, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, SQLite and Alembic. Next.js App Router, React, TypeScript, Tailwind CSS, Recharts, Lucide React, ESLint and npm. Pytest, HTTPX, Ruff, Docker Compose and GitHub Actions. OpenCV, NumPy, Shapely, PyTorch, Torchvision, Ultralytics, scikit-learn, pandas, Matplotlib and MLflow are optional Python profiles.
 
 ## Repository Structure
 
@@ -129,6 +130,12 @@ npm --prefix apps/web run dev
 Open [ParkVision](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/docs). The API serves its health response at [GET /health](http://127.0.0.1:8000/health). See [development](docs/development.md) for PowerShell, Linux, environment overrides, and optional GPU setup.
 
 ## Docker Deployment
+
+[Video Analysis](docs/video-analysis.md) accepts a fixed-view MP4 or AVI, reuses the parking region editor and tracks occupancy across sampled frames. Review the synchronized H.264 recording, charts and JSON/CSV exports. The optional vision API runs one video job at a time, separately from live history.
+
+[Detection Debug Mode](docs/detection-diagnostics.md) shows vehicle boxes, per-space overlap and raw versus confirmed occupancy in both analysis tools. Export the selected observation as JSON or CSV without running inference again.
+
+The default API runs without YOLO. For the CPU upload demo use [the vision override and PUCPR walkthrough](docs/image-analysis.md). It mounts an existing checkpoint read-only and requires no continuous worker.
 
 Use [the backend demonstration guide](docs/backend.md#soutenance-du-backend) for the isolated Compose project, read-only checkpoint and ROI mounts, readiness probes and shutdown. See [Phase 9.4 evidence](docs/sprint-reports/sprint-07.md#phase-94). Explicitly select backend services to leave the web service out.
 

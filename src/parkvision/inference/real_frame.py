@@ -23,6 +23,22 @@ def render_real(
         or snapshot.states.keys() != {r.id for r in rois.rois}
     ):
         raise ValueError("Image and observation disagree")
+    kind = {"video": "RECORDING", "image": "IMAGE", "ip_webcam": "IP SOURCE"}.get(
+        frame.metadata.get("source_type"), "CAPTURE"
+    )
+    title = (
+        f"ParkVision  /  {kind}  /  {snapshot.camera_id[:24]}  /  #{key}  /  "
+        f"{snapshot.timestamp:%Y-%m-%d %H:%M:%S} UTC"
+    )
+    image = annotate(frame, rois, snapshot, title)
+    ok, encoded = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 94])
+    if not ok:
+        raise ValueError("JPEG encoding failed")
+    return encoded.tobytes()
+
+
+def annotate(frame: Frame, rois: RoiSet, snapshot: OccupancySnapshot, title: str):
+    """Render a BGR frame with a caller-supplied provenance label."""
     image = frame.image
     groups = {}
     for status, color in COLORS.items():
@@ -35,13 +51,6 @@ def render_real(
     width = max(800, frame.width)
     image = cv2.copyMakeBorder(
         image, 0, 76, 0, width - frame.width, cv2.BORDER_CONSTANT, value=(29, 23, 14)
-    )
-    kind = {"video": "RECORDING", "image": "IMAGE", "ip_webcam": "IP SOURCE"}.get(
-        frame.metadata.get("source_type"), "CAPTURE"
-    )
-    title = (
-        f"ParkVision  /  {kind}  /  {snapshot.camera_id[:24]}  /  #{key}  /  "
-        f"{snapshot.timestamp:%Y-%m-%d %H:%M:%S} UTC"
     )
     cv2.putText(
         image,
@@ -64,7 +73,4 @@ def render_real(
             2,
             cv2.LINE_AA,
         )
-    ok, encoded = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 94])
-    if not ok:
-        raise ValueError("JPEG encoding failed")
-    return encoded.tobytes()
+    return image

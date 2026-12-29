@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     database_path: Path = Path(".local/parkvision.sqlite3")
     frames_dir: Path = Path(".local/frames")
     worker_stale_after_seconds: PositiveInt = 30
+    video_analysis_enabled: bool = False
+    video_max_mb: PositiveInt = 100
+    video_max_seconds: PositiveInt = 120
+    video_ttl_seconds: PositiveInt = 1800
+    image_analysis_enabled: bool = False
+    image_analysis_config: Path = Path("configs/models.yaml")
 
     @property
     def version(self) -> str:

@@ -125,12 +125,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
   web:
     build:
       context: .
       dockerfile: infra/docker/web.Dockerfile
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${PARKVISION_WEB_PORT:-3000}:3000"
     environment:
       PARKVISION_API_URL: http://api:8000
     depends_on:

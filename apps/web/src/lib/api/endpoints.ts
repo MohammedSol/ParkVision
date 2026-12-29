@@ -1,6 +1,9 @@
 import type { paths } from "@/generated/openapi";
 
 export const prefix = "/api/parkvision";
+export const analysisPath = "/api/v1/analyze/image" satisfies keyof paths;
+export const videoPath = "/api/v1/analyze/video" satisfies keyof paths;
+export type GetPath = Exclude<keyof paths, typeof analysisPath | `${typeof videoPath}${string}`>;
 export const routes = {
   "/": [],
   "/health": [],
@@ -14,7 +17,7 @@ export const routes = {
   "/api/v1/cameras/{id}/frame": [],
   "/api/v1/cameras/{id}/history": ["start", "end", "limit", "offset"],
   "/api/v1/cameras/{id}/analytics": ["start", "end", "granularity", "high_threshold"],
-} as const satisfies { [P in keyof paths]: readonly (keyof NonNullable<paths[P]["get"]["parameters"]["query"]>)[] };
+} as const satisfies { [P in GetPath]: readonly (keyof NonNullable<paths[P]["get"]["parameters"]["query"]>)[] };
 
 export function cameraSegment(id: string) {
   if (!id || id === "." || id === ".." || /[/\\%?#]/.test(id) ||
@@ -40,7 +43,7 @@ export function resolveTarget(url: URL, base: string) {
       return;
     }
   }
-  const allowed: readonly string[] = routes[path as keyof paths];
+  const allowed: readonly string[] = routes[path as GetPath];
   const target = new URL(base);
   target.pathname = segments.join("/");
   target.search = "";

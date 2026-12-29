@@ -958,6 +958,369 @@
           }
         }
       }
+    },
+    "/api/v1/analyze/image": {
+      "post": {
+        "tags": [
+          "Image Analysis"
+        ],
+        "summary": "Analyze Image",
+        "operationId": "analyze_image_api_v1_analyze_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyze_image_api_v1_analyze_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageAnalysisResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "415": {
+            "description": "Unsupported image format"
+          },
+          "503": {
+            "description": "Disabled, busy or unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/preview": {
+      "post": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_api_v1_analyze_video_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_api_v1_analyze_video_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video": {
+      "post": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Start",
+        "operationId": "start_api_v1_analyze_video_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/{job_id}/status": {
+      "get": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Status",
+        "operationId": "status_api_v1_analyze_video__job_id__status_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/{job_id}": {
+      "delete": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_analyze_video__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/{job_id}/results": {
+      "get": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Results",
+        "operationId": "results_api_v1_analyze_video__job_id__results_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/{job_id}/download": {
+      "get": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Download",
+        "operationId": "download_api_v1_analyze_video__job_id__download_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial MP4"
+          },
+          "416": {
+            "description": "Invalid range"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze/video/{job_id}/diagnostics/{frame}": {
+      "get": {
+        "tags": [
+          "Video Analysis"
+        ],
+        "summary": "Diagnostics",
+        "operationId": "diagnostics_api_v1_analyze_video__job_id__diagnostics__frame__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "frame",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Frame"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoDiagnostics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1006,6 +1369,42 @@
           "periods"
         ],
         "title": "AnalyticsResponse"
+      },
+      "Body_analyze_image_api_v1_analyze_image_post": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image"
+          },
+          "rois": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Rois"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image",
+          "rois"
+        ],
+        "title": "Body_analyze_image_api_v1_analyze_image_post"
+      },
+      "Body_preview_api_v1_analyze_video_preview_post": {
+        "properties": {
+          "video": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Video"
+          }
+        },
+        "type": "object",
+        "required": [
+          "video"
+        ],
+        "title": "Body_preview_api_v1_analyze_video_preview_post"
       },
       "CameraResponse": {
         "properties": {
@@ -1138,6 +1537,87 @@
         ],
         "title": "CameraSummary"
       },
+      "Diagnostics": {
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "title": "Frame"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "confidence_threshold": {
+            "type": "number",
+            "title": "Confidence Threshold"
+          },
+          "iou_threshold": {
+            "type": "number",
+            "title": "Iou Threshold"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "title": "Confirmation Frames"
+          },
+          "inference_ms": {
+            "type": "number",
+            "title": "Inference Ms"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frame",
+          "width",
+          "height",
+          "confidence_threshold",
+          "iou_threshold",
+          "confirmation_frames",
+          "inference_ms",
+          "vehicles",
+          "regions"
+        ],
+        "title": "Diagnostics"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -1213,6 +1693,143 @@
           "offset"
         ],
         "title": "HistoryResponse"
+      },
+      "ImageAnalysisResponse": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "free_count": {
+            "type": "integer",
+            "title": "Free Count"
+          },
+          "occupied_count": {
+            "type": "integer",
+            "title": "Occupied Count"
+          },
+          "unknown_count": {
+            "type": "integer",
+            "title": "Unknown Count"
+          },
+          "known_count": {
+            "type": "integer",
+            "title": "Known Count"
+          },
+          "occupancy_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupancy Ratio"
+          },
+          "vehicle_count": {
+            "type": "integer",
+            "title": "Vehicle Count"
+          },
+          "inference_ms": {
+            "type": "number",
+            "title": "Inference Ms"
+          },
+          "processing_ms": {
+            "type": "number",
+            "title": "Processing Ms"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "pipeline_version": {
+            "type": "string",
+            "title": "Pipeline Version"
+          },
+          "states": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ImageSpaceState"
+            },
+            "type": "object",
+            "title": "States"
+          },
+          "annotated_image": {
+            "type": "string",
+            "title": "Annotated Image"
+          },
+          "diagnostics": {
+            "$ref": "#/components/schemas/Diagnostics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "timestamp",
+          "total_count",
+          "free_count",
+          "occupied_count",
+          "unknown_count",
+          "known_count",
+          "occupancy_ratio",
+          "vehicle_count",
+          "inference_ms",
+          "processing_ms",
+          "width",
+          "height",
+          "pipeline_version",
+          "states",
+          "annotated_image",
+          "diagnostics"
+        ],
+        "title": "ImageAnalysisResponse"
+      },
+      "ImageSpaceState": {
+        "properties": {
+          "roi_id": {
+            "type": "string",
+            "title": "Roi Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "FREE",
+              "OCCUPIED",
+              "UNKNOWN"
+            ],
+            "title": "Status"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "description": "Maximum IoU, not a probability"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "roi_id",
+          "status",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ImageSpaceState"
       },
       "LatestResponse": {
         "properties": {
@@ -1297,6 +1914,128 @@
           "occupancy_ratio"
         ],
         "title": "LatestResponse"
+      },
+      "Match": {
+        "properties": {
+          "roi_id": {
+            "type": "string",
+            "title": "Roi Id"
+          },
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "max_iou": {
+            "type": "number",
+            "title": "Max Iou"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "raw": {
+            "type": "string",
+            "enum": [
+              "FREE",
+              "OCCUPIED"
+            ],
+            "title": "Raw"
+          },
+          "final": {
+            "type": "string",
+            "enum": [
+              "FREE",
+              "OCCUPIED",
+              "UNKNOWN"
+            ],
+            "title": "Final"
+          }
+        },
+        "type": "object",
+        "required": [
+          "roi_id",
+          "points",
+          "max_iou",
+          "vehicle_id",
+          "raw",
+          "final"
+        ],
+        "title": "Match"
+      },
+      "Observation": {
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "title": "Frame"
+          },
+          "time": {
+            "type": "number",
+            "title": "Time"
+          },
+          "occupied": {
+            "type": "integer",
+            "title": "Occupied"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "vehicles": {
+            "type": "integer",
+            "title": "Vehicles"
+          },
+          "inference_ms": {
+            "type": "number",
+            "title": "Inference Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frame",
+          "time",
+          "occupied",
+          "free",
+          "unknown",
+          "ratio",
+          "vehicles",
+          "inference_ms"
+        ],
+        "title": "Observation"
       },
       "OccupancyStatus": {
         "type": "string",
@@ -1437,6 +2176,50 @@
           "high_occupancy"
         ],
         "title": "PeriodResponse"
+      },
+      "Preview": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Upload Id"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "duration": {
+            "type": "number",
+            "title": "Duration"
+          },
+          "fps": {
+            "type": "number",
+            "title": "Fps"
+          },
+          "frames": {
+            "type": "integer",
+            "title": "Frames"
+          },
+          "first_frame": {
+            "type": "string",
+            "title": "First Frame"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "width",
+          "height",
+          "duration",
+          "fps",
+          "frames",
+          "first_frame"
+        ],
+        "title": "Preview"
       },
       "Ready": {
         "properties": {
@@ -1710,6 +2493,78 @@
         ],
         "title": "StatisticsResponse"
       },
+      "Status": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Job Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "State"
+          },
+          "processed": {
+            "type": "integer",
+            "title": "Processed"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "elapsed": {
+            "type": "number",
+            "title": "Elapsed"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "state",
+          "processed",
+          "total",
+          "elapsed",
+          "remaining",
+          "error"
+        ],
+        "title": "Status"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1749,6 +2604,297 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Vehicle": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "box",
+          "label",
+          "confidence"
+        ],
+        "title": "Vehicle"
+      },
+      "VideoDiagnostics": {
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "title": "Frame"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "confidence_threshold": {
+            "type": "number",
+            "title": "Confidence Threshold"
+          },
+          "iou_threshold": {
+            "type": "number",
+            "title": "Iou Threshold"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Confirmation Frames"
+          },
+          "inference_ms": {
+            "type": "number",
+            "title": "Inference Ms"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          },
+          "stabilization_mode": {
+            "type": "string",
+            "enum": [
+              "Instant detection",
+              "Balanced",
+              "Stable"
+            ],
+            "title": "Stabilization Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frame",
+          "width",
+          "height",
+          "confidence_threshold",
+          "iou_threshold",
+          "confirmation_frames",
+          "inference_ms",
+          "vehicles",
+          "regions",
+          "stabilization_mode"
+        ],
+        "title": "VideoDiagnostics"
+      },
+      "VideoRequest": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Upload Id"
+          },
+          "rois": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Rois",
+            "description": "ROI document as JSON text"
+          },
+          "sampling": {
+            "type": "string",
+            "enum": [
+              "0.5",
+              "1",
+              "2",
+              "all"
+            ],
+            "title": "Sampling",
+            "default": "1"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Confirmation Frames",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "rois"
+        ],
+        "title": "VideoRequest"
+      },
+      "VideoResults": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "total_spaces": {
+            "type": "integer",
+            "title": "Total Spaces"
+          },
+          "sampling": {
+            "type": "string",
+            "enum": [
+              "0.5",
+              "1",
+              "2",
+              "all"
+            ],
+            "title": "Sampling"
+          },
+          "stabilization_mode": {
+            "type": "string",
+            "enum": [
+              "Instant detection",
+              "Balanced",
+              "Stable"
+            ],
+            "title": "Stabilization Mode"
+          },
+          "confirmation_frames": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Confirmation Frames"
+          },
+          "duration": {
+            "type": "number",
+            "title": "Duration"
+          },
+          "source_fps": {
+            "type": "number",
+            "title": "Source Fps"
+          },
+          "source_frames": {
+            "type": "integer",
+            "title": "Source Frames"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "mean_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Ratio"
+          },
+          "min_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Ratio"
+          },
+          "max_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ratio"
+          },
+          "mean_inference_ms": {
+            "type": "number",
+            "title": "Mean Inference Ms"
+          },
+          "processing_seconds": {
+            "type": "number",
+            "title": "Processing Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id",
+          "total_spaces",
+          "sampling",
+          "stabilization_mode",
+          "confirmation_frames",
+          "duration",
+          "source_fps",
+          "source_frames",
+          "observations",
+          "mean_ratio",
+          "min_ratio",
+          "max_ratio",
+          "mean_inference_ms",
+          "processing_seconds"
+        ],
+        "title": "VideoResults"
       },
       "WorkerResponse": {
         "properties": {

@@ -6,11 +6,14 @@ import shapely as sh
 METHODS = ("box", "roi", "iou", "bottom", "weighted")
 
 
-def scores(rois, detections, method):
+def scores(rois, detections, method, *, matches=None):
     """Maximum score per ROI. Weighted means ROI coverage times confidence."""
     if method not in METHODS:
         raise ValueError(method)
     result = np.zeros(len(rois))
+    if matches is not None:
+        matches.clear()
+        matches.extend([None] * len(rois))
     if not detections:
         return result
     polygons = np.array([sh.Polygon(r["points"]) for r in rois])
@@ -32,4 +35,13 @@ def scores(rois, detections, method):
         if method == "weighted":
             values *= np.array([d.score for d in detections])[j]
     np.maximum.at(result, i, values)
+    if matches is not None:
+        # Stable tie-break by detector order. Touching alone is not an association.
+        for region, vehicle in zip(
+            i[(values == result[i]) & (values > 0)],
+            j[(values == result[i]) & (values > 0)],
+            strict=True,
+        ):
+            if matches[region] is None or vehicle < matches[region]:
+                matches[region] = int(vehicle)
     return result.clip(0, 1)

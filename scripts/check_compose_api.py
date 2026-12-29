@@ -18,7 +18,9 @@ def inspect(client, camera):
     ):
         raise ValueError("Unexpected OpenAPI schema")
     results = {}
-    for route in schema["paths"]:
+    for route, methods in schema["paths"].items():
+        if "get" not in methods or "{job_id}" in route:
+            continue
         response = client.get(route.replace("{id}", camera))
         results[route] = response.status_code
     if len(results) != 12 or set(results.values()) != {200}:

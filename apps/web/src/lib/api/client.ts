@@ -1,9 +1,9 @@
-import type { paths } from "@/generated/openapi";
-import { cameraSegment, prefix } from "./endpoints";
+import type { paths, components } from "@/generated/openapi";
+import { analysisPath, videoPath, cameraSegment, prefix, type GetPath } from "./endpoints";
 
-type Params<P extends keyof paths> = paths[P]["get"]["parameters"];
+type Params<P extends GetPath> = paths[P]["get"]["parameters"];
 type Options = { signal?: AbortSignal; timeoutMs?: number };
-type Args<P extends keyof paths> = Params<P> extends { path: { id: string } }
+type Args<P extends GetPath> = Params<P> extends { path: { id: string } }
   ? [options: Options & { id: string; query?: Params<P>["query"] }]
   : [options?: Options];
 
@@ -15,8 +15,8 @@ export type Frame = {
   synthetic: boolean;
 };
 
-type Responses<P extends keyof paths> = paths[P]["get"]["responses"];
-type Result<P extends keyof paths> =
+type Responses<P extends GetPath> = paths[P]["get"]["responses"];
+type Result<P extends GetPath> =
   (Responses<P>[200]["content"] extends { "application/json": infer T } ? T : Frame)
   | (204 extends keyof Responses<P> ? null : never);
 
@@ -56,7 +56,7 @@ async function decode(response: Response, path: keyof paths) {
   throw new ApiError(response.status, "Unexpected response type");
 }
 
-export async function get<P extends keyof paths>(path: P, ...args: Args<P>): Promise<Result<P>> {
+export async function get<P extends GetPath>(path: P, ...args: Args<P>): Promise<Result<P>> {
   const options: Options & { id?: string; query?: Params<P>["query"] } = args[0] ?? {};
   const { id } = options;
   const route = id !== undefined ? path.replace("{id}", () => cameraSegment(id)) : path;
@@ -73,3 +73,48 @@ export async function get<P extends keyof paths>(path: P, ...args: Args<P>): Pro
   const response = await fetch(url, { cache: "no-store", signal });
   return decode(response, path) as Promise<Result<P>>;
 }
+
+export type Analysis = paths[typeof analysisPath]["post"]["responses"][200]["content"]["application/json"];
+
+export async function analyzeImage(image: File, rois: string, signal: AbortSignal): Promise<Analysis> {
+  const body = new FormData();
+  body.set("image", image);
+  body.set("rois", rois);
+  const response = await fetch(prefix + analysisPath, {
+    method: "POST", body, cache: "no-store", redirect: "error",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(125000)]),
+  });
+  return decode(response, analysisPath);
+}
+
+type Schema = components["schemas"];
+async function videoCall<T>(suffix: string, options: RequestInit = {}): Promise<T> {
+  const timeout = AbortSignal.timeout(suffix === "/preview" ? 185000 : 25000);
+  const response = await fetch(prefix + videoPath + suffix, {
+    ...options, redirect: "error", cache: "no-store",
+    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, data.detail);
+  }
+  return response.json();
+}
+
+export const videoApi = {
+  preview(file: File, signal: AbortSignal) {
+    const body = new FormData();
+    body.set("video", file);
+    return videoCall<Schema["Preview"]>("/preview", { method: "POST", body, signal });
+  },
+  start(data: Schema["VideoRequest"]) {
+    return videoCall<Schema["Status"]>("", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  },
+  status: (id: string, signal: AbortSignal) => videoCall<Schema["Status"]>("/"+id+"/status", { signal }),
+  results: (id: string, signal: AbortSignal) => videoCall<Schema["VideoResults"]>("/"+id+"/results", { signal }),
+  cancel: (id: string) => videoCall<Schema["Status"]>("/"+id, { method: "DELETE" }),
+  diagnostics: (id: string, frame: number, signal: AbortSignal) =>
+    videoCall<Schema["VideoDiagnostics"]>("/"+id+"/diagnostics/"+frame,{signal}),
+  download: (id: string) => prefix + videoPath + "/" + id + "/download",
+};

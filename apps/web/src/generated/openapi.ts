@@ -235,6 +235,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analyze/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze Image */
+        post: operations["analyze_image_api_v1_analyze_image_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_analyze_video_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_analyze_video_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/{job_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_analyze_video__job_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel */
+        delete: operations["cancel_api_v1_analyze_video__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/{job_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Results */
+        get: operations["results_api_v1_analyze_video__job_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_v1_analyze_video__job_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyze/video/{job_id}/diagnostics/{frame}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diagnostics */
+        get: operations["diagnostics_api_v1_analyze_video__job_id__diagnostics__frame__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -259,6 +395,24 @@ export interface components {
             summary: components["schemas"]["StatisticsResponse"];
             /** Periods */
             periods: components["schemas"]["PeriodResponse"][];
+        };
+        /** Body_analyze_image_api_v1_analyze_image_post */
+        Body_analyze_image_api_v1_analyze_image_post: {
+            /**
+             * Image
+             * Format: binary
+             */
+            image: string;
+            /** Rois */
+            rois: string;
+        };
+        /** Body_preview_api_v1_analyze_video_preview_post */
+        Body_preview_api_v1_analyze_video_preview_post: {
+            /**
+             * Video
+             * Format: binary
+             */
+            video: string;
         };
         /** CameraResponse */
         CameraResponse: {
@@ -304,6 +458,31 @@ export interface components {
             /** Occupancy Ratio */
             readonly occupancy_ratio: number | null;
         };
+        /** Diagnostics */
+        Diagnostics: {
+            /** Frame */
+            frame: number;
+            /** Time */
+            time?: number | null;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Confidence Threshold */
+            confidence_threshold: number;
+            /** Iou Threshold */
+            iou_threshold: number;
+            /** Confirmation Frames */
+            confirmation_frames: number;
+            /** Inference Ms */
+            inference_ms: number;
+            /** Vehicles */
+            vehicles: components["schemas"]["Vehicle"][];
+            /** Regions */
+            regions: components["schemas"]["Match"][];
+            /** Preview */
+            preview?: string | null;
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
@@ -338,6 +517,64 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** ImageAnalysisResponse */
+        ImageAnalysisResponse: {
+            /** Camera Id */
+            camera_id: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Total Count */
+            total_count: number;
+            /** Free Count */
+            free_count: number;
+            /** Occupied Count */
+            occupied_count: number;
+            /** Unknown Count */
+            unknown_count: number;
+            /** Known Count */
+            known_count: number;
+            /** Occupancy Ratio */
+            occupancy_ratio: number | null;
+            /** Vehicle Count */
+            vehicle_count: number;
+            /** Inference Ms */
+            inference_ms: number;
+            /** Processing Ms */
+            processing_ms: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Pipeline Version */
+            pipeline_version: string;
+            /** States */
+            states: {
+                [key: string]: components["schemas"]["ImageSpaceState"];
+            };
+            /** Annotated Image */
+            annotated_image: string;
+            diagnostics: components["schemas"]["Diagnostics"];
+        };
+        /** ImageSpaceState */
+        ImageSpaceState: {
+            /** Roi Id */
+            roi_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "FREE" | "OCCUPIED" | "UNKNOWN";
+            /**
+             * Confidence
+             * @description Maximum IoU, not a probability
+             */
+            confidence: number;
+            /** Evidence */
+            evidence: string;
         };
         /** LatestResponse */
         LatestResponse: {
@@ -375,6 +612,49 @@ export interface components {
              * @description Null means unknown freshness, never live data.
              */
             is_stale?: boolean | null;
+        };
+        /** Match */
+        Match: {
+            /** Roi Id */
+            roi_id: string;
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /** Max Iou */
+            max_iou: number;
+            /** Vehicle Id */
+            vehicle_id: number | null;
+            /**
+             * Raw
+             * @enum {string}
+             */
+            raw: "FREE" | "OCCUPIED";
+            /**
+             * Final
+             * @enum {string}
+             */
+            final: "FREE" | "OCCUPIED" | "UNKNOWN";
+        };
+        /** Observation */
+        Observation: {
+            /** Frame */
+            frame: number;
+            /** Time */
+            time: number;
+            /** Occupied */
+            occupied: number;
+            /** Free */
+            free: number;
+            /** Unknown */
+            unknown: number;
+            /** Ratio */
+            ratio: number | null;
+            /** Vehicles */
+            vehicles: number;
+            /** Inference Ms */
+            inference_ms: number;
         };
         /**
          * OccupancyStatus
@@ -420,6 +700,23 @@ export interface components {
             bucket_start: string;
             /** High Occupancy */
             high_occupancy: boolean | null;
+        };
+        /** Preview */
+        Preview: {
+            /** Upload Id */
+            upload_id: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Duration */
+            duration: number;
+            /** Fps */
+            fps: number;
+            /** Frames */
+            frames: number;
+            /** First Frame */
+            first_frame: string;
         };
         /** Ready */
         Ready: {
@@ -517,6 +814,26 @@ export interface components {
             /** Maximum */
             maximum: number | null;
         };
+        /** Status */
+        Status: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";
+            /** Processed */
+            processed: number;
+            /** Total */
+            total: number | null;
+            /** Elapsed */
+            elapsed: number;
+            /** Remaining */
+            remaining: number | null;
+            /** Error */
+            error: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -529,6 +846,110 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Vehicle */
+        Vehicle: {
+            /** Id */
+            id: number;
+            /** Box */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /** Label */
+            label: string;
+            /** Confidence */
+            confidence: number;
+        };
+        /** VideoDiagnostics */
+        VideoDiagnostics: {
+            /** Frame */
+            frame: number;
+            /** Time */
+            time?: number | null;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Confidence Threshold */
+            confidence_threshold: number;
+            /** Iou Threshold */
+            iou_threshold: number;
+            /** Confirmation Frames */
+            confirmation_frames: number;
+            /** Inference Ms */
+            inference_ms: number;
+            /** Vehicles */
+            vehicles: components["schemas"]["Vehicle"][];
+            /** Regions */
+            regions: components["schemas"]["Match"][];
+            /** Preview */
+            preview?: string | null;
+            /**
+             * Stabilization Mode
+             * @enum {string}
+             */
+            stabilization_mode: "Instant detection" | "Balanced" | "Stable";
+        };
+        /** VideoRequest */
+        VideoRequest: {
+            /** Upload Id */
+            upload_id: string;
+            /**
+             * Rois
+             * @description ROI document as JSON text
+             */
+            rois: string;
+            /**
+             * Sampling
+             * @default 1
+             * @enum {string}
+             */
+            sampling: "0.5" | "1" | "2" | "all";
+            /**
+             * Confirmation Frames
+             * @default 3
+             */
+            confirmation_frames: number;
+        };
+        /** VideoResults */
+        VideoResults: {
+            /** Camera Id */
+            camera_id: string;
+            /** Total Spaces */
+            total_spaces: number;
+            /**
+             * Sampling
+             * @enum {string}
+             */
+            sampling: "0.5" | "1" | "2" | "all";
+            /**
+             * Stabilization Mode
+             * @enum {string}
+             */
+            stabilization_mode: "Instant detection" | "Balanced" | "Stable";
+            /** Confirmation Frames */
+            confirmation_frames: number;
+            /** Duration */
+            duration: number;
+            /** Source Fps */
+            source_fps: number;
+            /** Source Frames */
+            source_frames: number;
+            /** Observations */
+            observations: components["schemas"]["Observation"][];
+            /** Mean Ratio */
+            mean_ratio: number | null;
+            /** Min Ratio */
+            min_ratio: number | null;
+            /** Max Ratio */
+            max_ratio: number | null;
+            /** Mean Inference Ms */
+            mean_inference_ms: number;
+            /** Processing Seconds */
+            processing_seconds: number;
         };
         /** WorkerResponse */
         WorkerResponse: {
@@ -1268,6 +1689,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analyze_image_api_v1_analyze_image_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_analyze_image_api_v1_analyze_image_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageAnalysisResponse"];
+                };
+            };
+            /** @description Upload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unsupported image format */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Disabled, busy or unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_api_v1_analyze_video_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_api_v1_analyze_video_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_analyze_video_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_analyze_video__job_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_analyze_video__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    results_api_v1_analyze_video__job_id__results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_analyze_video__job_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "video/mp4": string;
+                };
+            };
+            /** @description Partial MP4 */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid range */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diagnostics_api_v1_analyze_video__job_id__diagnostics__frame__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                frame: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoDiagnostics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

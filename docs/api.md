@@ -4,6 +4,14 @@
 
 Sur le serveur choisi, ouvrir `/docs` pour Swagger, `/redoc` pour ReDoc et `/openapi.json` pour le schéma généré. Les douze routes applicatives utilisent GET, sans corps ni authentification. Réserver cette démonstration à la machine locale. Les URL de documentation sont hors décompte.
 
+## Analyse vidéo
+
+Les sept routes [Video Analysis](video-analysis.md) sous `/api/v1/analyze/video` gèrent la prévisualisation, le lancement asynchrone, le suivi, les résultats, les diagnostics, la lecture MP4 et l’annulation. Le profil vision est requis. La tâche accepte `confirmation_frames` (1, 2 ou 3, par défaut 3). Les résultats et diagnostics renvoient ce nombre et `stabilization_mode`.
+
+## Analyse statique
+
+Le [POST multipart d’analyse d’image](image-analysis.md) s’ajoute aux douze GET du Sprint 7. Le service est désactivé par défaut (503). Le corps contient un fichier `image` et un champ texte `rois`. Le résultat reste indépendant de SQLite.
+
 ## Catalogue
 
 Dans ce tableau, **C** signifie `/api/v1/cameras/{id}`. Remplacer `{id}` par un identifiant de caméra encodé comme segment d’URL, par exemple `CAM-01`. La dernière colonne donne les codes métier usuels. Toutes les routes versionnées héritent aussi des réponses d’erreur communes décrites plus bas.
