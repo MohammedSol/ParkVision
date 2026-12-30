@@ -21,7 +21,7 @@ export function VideoAnalysis({ maxMB, maxSeconds }: { maxMB: number; maxSeconds
   const [drag, setDrag] = useState(false);
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [job, setJob] = useState<Job>();
+  const [submitted, setJob] = useState<Job>();
   const [confirmationFrames,setConfirmationFrames] = useState(3);
   const [sampling, setSampling] = useState<Result["sampling"]>("1");
   const [cancelling, setCancelling] = useState(false);
@@ -30,6 +30,15 @@ export function VideoAnalysis({ maxMB, maxSeconds }: { maxMB: number; maxSeconds
 
   useEffect(() => () => { if (recording) URL.revokeObjectURL(recording.src); }, [recording]);
   useEffect(() => () => upload.current?.abort(), []);
+  // A new tab has no local recording. Resolve the active job once, never
+  // silently switch the cancellation target to a later job.
+  const current = useQuery({
+    queryKey: ["active-video"],
+    enabled: !recording && typeof window !== "undefined" && window.location.hash === "#active",
+    queryFn: ({signal}) => videoApi.active(signal),
+    staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false,
+  });
+  const job = recording ? submitted : current.data ?? undefined;
 
   const status = useQuery({
     queryKey: ["video-status",job?.job_id],
@@ -39,11 +48,11 @@ export function VideoAnalysis({ maxMB, maxSeconds }: { maxMB: number; maxSeconds
   });
   const state = status.data ?? job;
   const expired = status.error instanceof ApiError && status.error.status === 404;
-  const busy = loading || starting || (active(state) && !expired);
+  const busy = loading || starting || current.isFetching || (active(state) && !expired);
   const result = useQuery({
     queryKey: ["video-results",job?.job_id],
     queryFn: ({signal}) => videoApi.results(job!.job_id,signal),
-    enabled: state?.state === "COMPLETED", staleTime: Infinity, gcTime: 0,
+    enabled: !!recording && state?.state === "COMPLETED", staleTime: Infinity, gcTime: 0,
   });
 
   async function select(file?: File) {
@@ -87,6 +96,15 @@ export function VideoAnalysis({ maxMB, maxSeconds }: { maxMB: number; maxSeconds
   const meta = recording?.preview;
   return <div className="ia va">
     <PageHeader title="Video Analysis"><p>Measure occupancy over a recording without changing live history.</p></PageHeader>
+    {!recording && current.error && <p role="alert">Cannot retrieve the active video. Cancel it in the original tab or wait for it to finish.</p>}
+    {!recording && current.data === null && <p role="status">No video is processing. You can retry Image Analysis.</p>}
+    {!recording && state && <Card id="active" className="ia-row">
+      {status.error ? <p role="alert">{failure(status.error)}</p> :
+        active(state) ? <>
+          <p role="status">Video Analysis is running. {state.processed} frames processed.</p>
+          <Button disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : "Cancel video analysis"}</Button>
+        </> : <p role="status">Video Analysis ended ({state.state}). You can retry Image Analysis.</p>}
+    </Card>}
     <input hidden ref={input} type="file" accept=".mp4,.avi" aria-label="Parking video"
       onChange={e => { void select(e.target.files?.[0]); e.target.value=""; }}/>
     <Card className="ia-upload" data-drag={drag}

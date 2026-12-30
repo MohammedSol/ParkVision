@@ -1,6 +1,8 @@
 import base64
 import json
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from threading import Event
 from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
@@ -52,6 +54,34 @@ def test_multipart(tmp_path, monkeypatch):
             client.post(URL, headers={"content-length": "12000000"}).status_code == 413
         )
         load.assert_not_called()
+        entered, resume = Event(), Event()
+
+        def hold(*args):
+            entered.set()
+            resume.wait(10)
+            raise ValueError("validation failed")
+
+        with monkeypatch.context() as patch, ThreadPoolExecutor(1) as pool:
+            service = client.app.state.image_analysis
+            patch.setattr(service, "analyze", hold)
+            first = pool.submit(post)
+            try:
+                assert entered.wait(5)
+                second = post()
+                assert second.status_code == 503
+                assert second.headers["X-Vision-Owner"] == "image"
+                assert service.compute.status() == (True, None)
+            finally:
+                resume.set()
+            assert first.result().status_code == 422
+            assert service.compute.status() == (False, None)
+        with monkeypatch.context() as patch:
+            for failure, status in [(OSError(), 503), (RuntimeError(), 500)]:
+                patch.setattr(service, "analyze", Mock(side_effect=failure))
+                response = post()
+                assert response.status_code == status
+                assert "X-Vision-Owner" not in response.headers
+                assert service.compute.status() == (False, None)
         for _ in range(2):
             response = post()
             assert response.status_code == 200, response.text[:200]

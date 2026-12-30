@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Button, EmptyState, ErrorState, LoadingSkeleton, PageHeader, Select } from "@/components/ui/primitives";
@@ -18,7 +18,7 @@ export function AnalyticsPage() {
   const [initial] = useState(() => preset(7));
   const cameras = useQuery({
     queryKey: ["analytics-cameras"], queryFn: ({ signal }) => get("/api/v1/cameras", { signal }),
-    staleTime: 60000, retry: false, networkMode: "always",
+    refetchInterval: 15000, staleTime: 60000, retry: false, networkMode: "always",
   });
   const list = cameras.data ?? [];
   const filters: Filters = {
@@ -27,6 +27,15 @@ export function AnalyticsPage() {
     start: params.get("start") ?? initial.start, end: params.get("end") ?? initial.end,
   };
   const range = params.get("range") ?? (params.has("start") || params.has("end") ? "custom" : "7");
+  const rolling = ["1","7","30"].includes(range);
+  const [paused,setPaused] = useState(false);
+  const [clock,setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!rolling || paused) return;
+    const timer = window.setInterval(()=>setClock(Date.now()),10000);
+    return ()=>window.clearInterval(timer);
+  },[rolling,paused]);
+  if (rolling) Object.assign(filters,preset(Number(range), clock+60000));
   const valid = list.some(c => c.id === filters.camera);
   return <div className="analytics">
     <PageHeader title="Analytics"><p>Explore saved occupancy observations by camera.</p></PageHeader>
@@ -61,7 +70,7 @@ export function AnalyticsPage() {
       </section>
       {!valid ? <ErrorState title="Camera not found">Select an available camera.</ErrorState> :
         !validRange(filters) ? <ErrorState title="Invalid date range">Enter a UTC start before the exclusive end.</ErrorState> :
-        <Report key={JSON.stringify(filters)} filters={filters} />}
+        <Report key={JSON.stringify(filters)} filters={filters} rolling={rolling} pause={setPaused} />}
     </>}
   </div>;
 }

@@ -641,6 +641,8 @@ export interface components {
             phase: "idle" | "starting" | "running" | "stopping" | "restarting";
             /** Busy */
             busy: boolean;
+            /** Active Video Job */
+            active_video_job?: string | null;
             /** Network Enabled */
             network_enabled: boolean;
         };

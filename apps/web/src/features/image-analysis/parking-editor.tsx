@@ -11,15 +11,16 @@ import "./analysis.css";
 
 type Draft = Parking & { points: number[][]; editing?: string };
 
-export function ParkingEditor({ photo, busy, children }: {
+export function ParkingEditor({ photo, busy, children, layout }: {
   photo: Size & { src: string };
   busy: boolean;
+  layout?: Parking;
   children: (payload: string, ready: boolean) => ReactNode;
 }) {
   const { width, height } = photo;
   const resolution = { width, height };
   const initial = { camera_id: "custom", resolution, rois: [], points: [] };
-  const [history, setHistory] = useState<Draft[]>([initial]);
+  const [history, setHistory] = useState<Draft[]>([layout ? {...layout,points:[]} : initial]);
   const [existing, setExisting] = useState(false);
   const [selected, setSelected] = useState("");
   const [confirmed, setConfirmed] = useState("");

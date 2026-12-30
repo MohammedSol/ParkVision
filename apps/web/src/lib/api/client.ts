@@ -21,7 +21,8 @@ type Result<P extends GetPath> =
   | (204 extends keyof Responses<P> ? null : never);
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly detail: unknown) {
+  constructor(public readonly status: number, public readonly detail: unknown,
+    public readonly visionOwner?: string | null) {
     super(typeof detail === "string" ? detail : `HTTP ${status}`);
   }
 }
@@ -48,7 +49,7 @@ async function decode(response: Response, path: keyof paths) {
     if (type === "application/json") {
       try { detail = JSON.parse(body)?.detail ?? detail; } catch { /* Keep HTTP status. */ }
     }
-    throw new ApiError(response.status, detail);
+    throw new ApiError(response.status, detail, response.headers.get("x-vision-owner"));
   }
   if (response.status === 204 && (path.endsWith("/frame") || path.endsWith("/occupancy"))) return null;
   if (path.endsWith("/frame") && type === "image/jpeg") return frame(response);
@@ -102,6 +103,14 @@ async function videoCall<T>(suffix: string, options: RequestInit = {}): Promise<
 }
 
 export const videoApi = {
+  async active(signal: AbortSignal) {
+    const response = await fetch(prefix + "/api/v1/sources", {
+      cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    });
+    if (!response.ok) throw new ApiError(response.status, "Cannot access active jobs");
+    const {active_video_job: id}: Schema["Inventory"] = await response.json();
+    return id ? videoApi.status(id, signal) : null;
+  },
   preview(file: File, signal: AbortSignal) {
     const body = new FormData();
     body.set("video", file);

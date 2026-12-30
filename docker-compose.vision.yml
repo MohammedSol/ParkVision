@@ -1,5 +1,6 @@
 services:
   api:
+    stop_grace_period: 60s
     build:
       target: api-vision
       args:
@@ -12,6 +13,7 @@ services:
         read_only: true
         bind: {create_host_path: false}
     environment:
+      PARKVISION_MANAGEMENT_KEY: "${PARKVISION_MANAGEMENT_KEY:-}"
       PARKVISION_CAMERA_MANAGEMENT_ENABLED: "true"
       PARKVISION_CAMERA_URLS: ${PARKVISION_CAMERA_URLS:-[]}
       PARKVISION_IMAGE_ANALYSIS_ENABLED: "true"
@@ -22,5 +24,6 @@ services:
       PARKVISION_VIDEO_TTL_SECONDS: ${PARKVISION_VIDEO_TTL_SECONDS:-1800}
   web:
     environment:
+      PARKVISION_MANAGEMENT_KEY: "${PARKVISION_MANAGEMENT_KEY:-}"
       PARKVISION_VIDEO_MAX_MB: ${PARKVISION_VIDEO_MAX_MB:-100}
       PARKVISION_VIDEO_MAX_SECONDS: ${PARKVISION_VIDEO_MAX_SECONDS:-120}

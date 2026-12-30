@@ -42,6 +42,7 @@ def api(tmp_path, monkeypatch):
             database_path=tmp_path / "test.db",
             video_max_mb=1,
             video_analysis_enabled=True,
+            image_analysis_enabled=True,
         )
     )
     with TestClient(app) as client:
@@ -189,13 +190,35 @@ def test_cancel_and_failure(api, clip):
 
     mock.detect.side_effect = slow
     data = upload(c, clip)
+
+    def analyze():
+        return c.post(
+            "/api/v1/analyze/image",
+            files={
+                "image": (
+                    "frame.png",
+                    cv2.imencode(".png", np.zeros((64, 96, 3), np.uint8))[1].tobytes(),
+                    "image/png",
+                )
+            },
+            data={"rois": data["rois"]},
+        )
+
     url = start(c, data)
     assert entered.wait(5)
+    conflict = analyze()
+    assert conflict.status_code == 409
+    assert conflict.headers["X-Vision-Owner"] == "video"
+    assert "Video Analysis" in conflict.json()["detail"]
     assert c.post(URL, json=data).status_code == 409
     assert c.get(url + "/results").status_code == 409
     assert c.delete(url).status_code == 202
+    assert analyze().status_code == 409
     pause.set()
     assert wait(c, url)["state"] == "CANCELLED"
+    assert analyze().status_code == 200
     mock.detect.side_effect = RuntimeError("detector")
     assert wait(c, start(c, data))["state"] == "FAILED"
+    mock.detect.side_effect = None
+    assert analyze().status_code == 200
     assert not list(c.app.state.video_analysis.root.glob("*.mp4"))

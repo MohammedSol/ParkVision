@@ -62,6 +62,8 @@ export function Dashboard() {
       {data && !cameras.length && <EmptyState title="No cameras configured">Camera information will appear here after setup.</EmptyState>}
       {data && totals && cameras.length > 0 && <>
         <div className="ov-info">
+          {cameras.some(c => source(c.pipeline_version)==="Recorded Video Replay") &&
+            <strong>Includes recorded playback</strong>}
           {cameras.some(c => source(c.pipeline_version).startsWith("Synthetic")) &&
             <strong><FlaskConical size={16} /> Includes synthetic data</strong>}
           <span>Last saved observations</span><Freshness stale={cached || data.is_stale} />

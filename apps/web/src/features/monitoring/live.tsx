@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Maximize, RefreshCw, ImageOff } from "lucide-react";
 import { Button, Card, DataTable, EmptyState, ErrorState, LoadingSkeleton, MetricCard, PageHeader, Select, StatusBadge } from "@/components/ui/primitives";
 import { get, ApiError } from "@/lib/api/client";
-import { categories, connection, rate, source, utc } from "../overview/model";
+import { categories, connection, managed, rate, source, utc } from "../overview/model";
 import { message, readCamera, yolo, type Reading } from "./read";
 import "./live.css";
 
@@ -91,6 +91,7 @@ function Observation({ reading, enabled, failed, active }: {
     beatStale === true || s.is_stale === true || snap?.is_stale;
   const visible = frame && snap && stale === false && beatStale === false;
   const pipeline = snap?.pipeline_version ?? s.pipeline_version;
+  const hasIoU = pipeline === yolo || managed(pipeline);
   const synthetic = frame?.synthetic || source(pipeline).startsWith("Synthetic");
   const rows = Object.values(snap?.states ?? {});
   return <>
@@ -98,7 +99,7 @@ function Observation({ reading, enabled, failed, active }: {
       <Card className="viewer">
         <div className="live-caption">
           <h2>Last saved observation</h2>
-          {synthetic && <strong>Simulation · Synthetic</strong>}
+          {synthetic && <strong>Simulation · Synthetic Demo</strong>}
           <Freshness stale={stale} />
         </div>
         <div className="live-stage">
@@ -133,10 +134,10 @@ function Observation({ reading, enabled, failed, active }: {
       <MetricCard label="Occupancy Rate" value={rate(snap?.occupancy_ratio ?? null)} />
     </section>
     {snap && rows.length > 0 && <DataTable title="Parking space states">
-      <thead><tr><th>Parking space</th><th>Confirmed state</th>{pipeline === yolo && <th>Raw IoU</th>}<th>Evidence</th></tr></thead>
+      <thead><tr><th>Parking space</th><th>Confirmed state</th>{hasIoU && <th>Raw IoU</th>}<th>Evidence</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.roi_id}>
         <th scope="row">{row.roi_id}</th><td><StatusBadge state={row.status === "FREE" ? "free" : row.status === "OCCUPIED" ? "occupied" : "unknown"} /></td>
-        {pipeline === yolo && <td>{row.confidence ?? "—"}</td>}<td>{row.evidence}</td>
+        {hasIoU && <td>{row.confidence ?? "—"}</td>}<td>{row.evidence}</td>
       </tr>)}</tbody>
     </DataTable>}
   </>;

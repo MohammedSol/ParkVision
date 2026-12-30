@@ -1,5 +1,6 @@
 """Local-only source management. No general proxy or arbitrary command routes."""
 
+from secrets import compare_digest
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -23,6 +24,12 @@ class ManagementRoute(APIRoute):
         async def guarded(request: Request):
             if request.app.state.sources is None:
                 raise HTTPException(503, "Camera management requires the vision API")
+            secret = request.app.state.sources.settings.management_key
+            expected = secret.get_secret_value() if secret else ""
+            if len(expected) < 32 or not compare_digest(
+                expected.encode(), request.headers.get("x-management-key", "").encode()
+            ):
+                raise HTTPException(403, "Local management key required")
             if request.method == "POST":
                 if (
                     request.headers.get("origin")

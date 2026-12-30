@@ -1,6 +1,6 @@
 import type { components } from "@/generated/openapi";
 import { ApiError, get, type Frame } from "@/lib/api/client";
-import type { Status } from "../overview/model";
+import { managed, type Status } from "../overview/model";
 
 type Snapshot = components["schemas"]["LatestResponse"];
 export const yolo = "yolov8s-iou-v1-temporal3";
@@ -15,7 +15,7 @@ export function matches(snapshot: Snapshot, frame: Frame) {
   return frame.snapshotId === snapshot.id &&
     instant(frame.timestamp) === instant(snapshot.timestamp) &&
     frame.pipelineVersion === snapshot.pipeline_version &&
-    frame.synthetic === (snapshot.pipeline_version !== yolo);
+    frame.synthetic === (snapshot.pipeline_version !== yolo && !managed(snapshot.pipeline_version));
 }
 
 export function message(error: unknown) {

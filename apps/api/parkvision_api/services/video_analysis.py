@@ -131,30 +131,21 @@ class VideoService:
                 raise HTTPException(429, "Job storage full. Retry after expiry.")
             key = uuid4().hex
             job = Job(upload, self.root / (key + ".mp4"))
-            if not self.images.compute.acquire(blocking=False):
-                raise HTTPException(
-                    409, "Vision busy. Stop monitoring or wait for analysis."
-                )
-            self.jobs[key] = job
+            self.images.compute.reserve("video", key)
             try:
+                self.jobs[key] = job
                 self.pool.submit(
-                    self._reserved_run,
+                    self._run,
                     job,
                     rois,
                     request.sampling,
                     request.confirmation_frames,
                 )
-            except Exception:
-                self.jobs.pop(key)
+            except BaseException:
+                self.jobs.pop(key, None)
                 self.images.compute.release()
                 raise
             return self._status(key, job)
-
-    def _reserved_run(self, *args):
-        try:
-            self._run(*args)
-        finally:
-            self.images.compute.release()
 
     def _run(self, job, rois, rate, confirmation_frames):
         def progress(done, total):
@@ -190,14 +181,18 @@ class VideoService:
             error = "Cannot process this recording. Check timestamps, codec and model."
         finally:
             with self.lock:
-                if job.cancel.is_set():
-                    state, error = "CANCELLED", None
-                job.state, job.error = state, error
-                job.ended = job.source.touched = monotonic()
-                if state == "COMPLETED":
-                    job.result = result
-                else:
-                    job.discard()
+                # Release before status() can expose a terminal state to a retry.
+                try:
+                    if job.cancel.is_set():
+                        state, error = "CANCELLED", None
+                    job.state, job.error = state, error
+                    job.ended = job.source.touched = monotonic()
+                    if state == "COMPLETED":
+                        job.result = result
+                    else:
+                        job.discard()
+                finally:
+                    self.images.compute.release()
 
     def _find(self, key):
         job = self.jobs.get(key)

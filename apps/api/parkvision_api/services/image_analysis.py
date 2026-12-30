@@ -4,8 +4,43 @@ import base64
 import json
 from pathlib import Path
 from threading import Lock
+from typing import Literal
+
+from fastapi import HTTPException
 
 from parkvision_api.schemas.image_analysis import ImageAnalysisResponse
+
+
+class VisionSlot:
+    """Reserve the single detector across request and worker threads."""
+
+    def __init__(self):
+        self._guard = Lock()
+        self._owner = None
+        self._video_job = None
+
+    def reserve(self, owner: Literal["monitoring", "video", "image"], job=None):
+        with self._guard:
+            if self._owner:
+                detail = {
+                    "monitoring": "Stop Live Monitoring in Parking Settings first.",
+                    "video": "Video Analysis is active. Cancel it or wait.",
+                    "image": "Another image is being analyzed. Wait for completion.",
+                }[self._owner]
+                raise HTTPException(
+                    409, detail, headers={"X-Vision-Owner": self._owner}
+                )
+            self._owner, self._video_job = owner, job
+
+    def status(self):
+        with self._guard:
+            return self._owner is not None, self._video_job
+
+    def release(self):
+        with self._guard:
+            if self._owner is None:
+                raise RuntimeError("Vision slot already released")
+            self._owner = self._video_job = None
 
 
 class ImageAnalysisService:
@@ -13,7 +48,7 @@ class ImageAnalysisService:
         self._config = config
         self._analyzer = None
         self._lock = Lock()
-        self.compute = Lock()
+        self.compute = VisionSlot()
 
     def analyze(
         self,

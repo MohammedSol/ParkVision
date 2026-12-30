@@ -1,5 +1,6 @@
 "use client";
 
+import { Sources } from "./sources";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Lock } from "lucide-react";
@@ -43,6 +44,7 @@ function CameraSettings({ id }: { id: string }) {
 
   const status = useQuery({
     queryKey: ["settings-status", id],
+    refetchInterval: 3000,
     queryFn: ({ signal }) =>
       get("/api/v1/cameras/{id}/status", { id, signal }),
   });
@@ -106,7 +108,7 @@ function CameraSettings({ id }: { id: string }) {
       <div className="settings-actions">
         <span className="settings-readonly">
           <Lock size={15} />
-          Read-only configuration
+          Saved configuration · read only
         </span>
 
         <Button disabled={fetching} onClick={refresh}>
@@ -341,6 +343,7 @@ export function Settings() {
           </Select>
         )}
       </PageHeader>
+      <Sources />
 
       {cameras.isPending ? (
         <LoadingSkeleton />

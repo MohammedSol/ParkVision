@@ -178,3 +178,11 @@
     margin-bottom: 8px;
   }
 }
+
+.source-panel { display:grid; gap:16px; min-width:0; overflow-wrap:anywhere; }
+.source-fields { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); align-items:end; min-width:0; }
+.source-fields label { min-width:0; color:var(--muted); }
+.source-fields input:not([type=checkbox]) { display:block; width:100%; background:var(--bg); border:var(--line); border-radius:8px; padding:9px; color:var(--text); }
+.source-panel strong { color:var(--cyan); }
+.source-panel [role=alert] { color:var(--error); }
+.source-panel :disabled { opacity:.65; }

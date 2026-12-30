@@ -2,7 +2,7 @@ import { analysisPath, prefix, resolveTarget, videoPath } from "@/lib/api/endpoi
 
 const forwarded = [
   "content-type", "x-snapshot-id", "x-frame-timestamp",
-  "x-pipeline-version", "x-frame-synthetic",
+  "x-pipeline-version", "x-frame-synthetic", "x-vision-owner",
 ];
 
 function failure(status: number, detail: string) {
@@ -172,10 +172,12 @@ async function sources(request: Request) {
     return failure(404,"Unsupported source route");
   const host=request.headers.get("host") ?? "";
   const origin=request.headers.get("origin");
-  if(!/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/i.test(host) ||
+  if((write && !origin) || !/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/i.test(host) ||
      (origin && origin!=="http://"+host && origin!=="https://"+host) ||
      request.headers.get("sec-fetch-site")==="cross-site") return failure(403,"Local access only");
-  const headers=new Headers();
+  const key=process.env.PARKVISION_MANAGEMENT_KEY;
+  if (!key || key.length<32) return failure(503,"Camera management is disabled");
+  const headers=new Headers({"X-Management-Key":key});
   const init:RequestInit & {duplex?:"half"}={method:request.method,headers,
     signal:AbortSignal.any([request.signal,AbortSignal.timeout(30000)]),redirect:"error",cache:"no-store"};
   if(write){

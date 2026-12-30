@@ -55,4 +55,5 @@ class Inventory(BaseModel):
     active: str | None
     phase: Literal["idle", "starting", "running", "stopping", "restarting"]
     busy: bool
+    active_video_job: Identifier | None = None
     network_enabled: bool

@@ -146,3 +146,9 @@ docker compose -p $project --profile mock --profile yolo stop yolo worker api
 ```
 
 Réutiliser le même nom de projet et les mêmes variables pour une reprise. Les données SQLite, WAL et SHM partagent le volume database, accessible en écriture pour les processus SQLite. Le volume frames est en lecture seule pour api et en écriture pour les workers. Ne pas supprimer ces volumes. Pour reprendre sans nouvelle inférence, démarrer api seul ou api et worker mock.
+
+## Docker vision et supervision depuis Parking Settings
+
+Suivre le [guide de démarrage local et Docker](camera-sources.md). Avec docker-compose.vision.yml, init applique les migrations dont camera_sources, api monte frames en écriture et web relaie les commandes. Définir la même PARKVISION_MANAGEMENT_KEY privée côté serveurs, au moins 32 caractères. Une clé absente désactive l’accès à la gestion. Le délai de grâce Compose est de 60 secondes. Privilégier Stop Monitoring avant tout arrêt du service.
+
+Le réseau du worker CLI reste inchangé. L’API vision utilise son réseau Compose et vérifie les URL à chaque capture. Limiter également la sortie réseau au niveau hôte si nécessaire. Ne pas publier les ports au-delà du loopback, exposer le socket Docker ou ouvrir cette interface à des utilisateurs non fiables.

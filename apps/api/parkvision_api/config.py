@@ -2,7 +2,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
-from pydantic import PositiveInt
+from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     frames_dir: Path = Path(".local/frames")
     worker_stale_after_seconds: PositiveInt = 30
     camera_management_enabled: bool = False
+    management_key: SecretStr | None = None
     camera_urls: list[str] = []
     camera_auth_file: Path | None = None
     video_analysis_enabled: bool = False

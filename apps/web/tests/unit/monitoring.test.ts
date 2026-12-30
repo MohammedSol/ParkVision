@@ -50,3 +50,12 @@ it("does not start cancelled reads", async () => {
   await expect(readCamera("A", AbortSignal.abort())).rejects.toMatchObject({ name: "AbortError" });
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it.each(["phone","ip","replay"])("requires real JPEGs for %s", kind => {
+  for (const n of [1,2,3]) {
+    const pipelineVersion = "yolov8s-iou-v1-"+kind+"-t"+n;
+    const saved = {...snapshot, pipeline_version:pipelineVersion};
+    expect(matches(saved,{...frame,pipelineVersion,synthetic:false})).toBe(true);
+    expect(matches(saved,{...frame,pipelineVersion,synthetic:true})).toBe(false);
+  }
+});

@@ -131,6 +131,8 @@ Open [ParkVision](http://localhost:3000) and [Swagger UI](http://127.0.0.1:8000/
 
 ## Docker Deployment
 
+For the local YOLOv8s demonstration, follow the [offline Compose procedure](docs/camera-sources.md#soutenance-docker-hors-ligne) and open [Parking Settings](http://127.0.0.1:3000/settings). The pvdefense project keeps recorded sources and history across stops. See [validation results and limitations](docs/sprint-reports/live-monitoring.md).
+
 [Video Analysis](docs/video-analysis.md) accepts a fixed-view MP4 or AVI, reuses the parking region editor and tracks occupancy across sampled frames. Review the synchronized H.264 recording, charts and JSON/CSV exports. The optional vision API runs one video job at a time, separately from live history.
 
 [Detection Debug Mode](docs/detection-diagnostics.md) shows vehicle boxes, per-space overlap and raw versus confirmed occupancy in both analysis tools. Export the selected observation as JSON or CSV without running inference again.
@@ -260,3 +262,9 @@ The Sprint 0 homepage reports API availability. The backend now serves recorded 
 - AI and vision. [Ultralytics](https://docs.ultralytics.com/), [Torchvision models](https://docs.pytorch.org/vision/stable/models.html), [PyTorch transfer learning](https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html), [OpenCV](https://docs.opencv.org/), [MLflow](https://mlflow.org/docs/latest/).
 - Data. [COCO](https://cocodataset.org/), [ImageNet](https://image-net.org/), [CNRPark+EXT](https://cnrpark.it/), [PKLot](https://web.inf.ufpr.br/vri/databases/parking-lot-database/).
 - Application and infrastructure. [FastAPI](https://fastapi.tiangolo.com/), [Next.js](https://nextjs.org/docs), [uv](https://docs.astral.sh/uv/), [GitHub Actions](https://docs.github.com/en/actions).
+
+## Camera Source Configuration
+
+Use [the offline demo and operator guide](docs/camera-sources.md) to start the local vision API and web app once. In Parking Settings, preview a recording or approved LAN camera, verify manual regions and save. Start, stop or restart monitoring in the browser. Replay contributes to history on every pass. Use a dedicated camera ID and database for demonstrations.
+
+The default lightweight API does not manage sources. The optional vision deployment requires a shared server-only management key and a single API process. See the [validation report](docs/sprint-reports/live-monitoring.md).

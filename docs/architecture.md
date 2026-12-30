@@ -104,3 +104,11 @@ SQLite et les fichiers ne partagent pas de transaction. Entre commit et publicat
 ### Exploitation
 
 Le [guide local et Docker](backend.md) décrit les chemins, volumes et commandes. Les deux processus doivent voir le même fichier SQLite, les fichiers WAL et SHM et le même répertoire d’images. Seul le worker publie les images. Voir le [rapport de validation](sprint-reports/sprint-07.md) pour distinguer les contrôles locaux des essais encore attendus.
+
+## Variante vision avec supervision locale
+
+Dans cette variante, le serveur Next.js relaie les commandes locales à FastAPI. Le superviseur SourceManager vit dans le processus API vision unique. Il réserve le verrou de calcul partagé avec les analyses image et vidéo avant de créer un thread Worker. Le détecteur est chargé à la demande et conservé entre deux tâches. ManagedProvider utilise un moteur temporel indépendant par session et réutilise le calcul des scores IoU et le rendu existants.
+
+La commande HTTP est asynchrone. La phase du superviseur décrit le thread. Le heartbeat SQLite et la dernière observation décrivent le résultat opérationnel. Stop demande l’arrêt coopératif, attend la fin du traitement courant, ferme le lecteur et libère le verrou. Restart recrée le fournisseur après arrêt. Le cycle de vie FastAPI rejoint le thread à la fermeture. Un arrêt forcé peut laisser un état périmé. Contrôler la fraîcheur avant de conclure que la caméra est connectée.
+
+Le verrou est local au processus. Ne pas répliquer cette API ni démarrer le worker CLI en parallèle. Seul le mode vision écrit dans le volume frames depuis l’API. Les profils séparés restent disponibles pour les autres déploiements. Voir le [guide opérateur](camera-sources.md).

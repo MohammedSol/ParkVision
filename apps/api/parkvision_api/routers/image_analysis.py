@@ -35,7 +35,11 @@ class UploadRoute(APIRoute):
             ):
                 raise HTTPException(413, "Request exceeds 11 MiB")
             if not slot.acquire(blocking=False):
-                raise HTTPException(503, "Image analysis is busy. Try again shortly.")
+                raise HTTPException(
+                    503,
+                    "Another image request is in progress. Wait for completion.",
+                    headers={"X-Vision-Owner": "image"},
+                )
             try:
                 body = bytearray()
                 async for chunk in request.stream():
@@ -102,8 +106,7 @@ def analyze_image(
             detail="Image exceeds the 10 MB limit",
         )
 
-    if not service.compute.acquire(blocking=False):
-        raise HTTPException(409, "Vision busy. Stop monitoring or wait for analysis.")
+    service.compute.reserve("image")
     try:
         return service.analyze(image_bytes, rois, image.content_type)
 

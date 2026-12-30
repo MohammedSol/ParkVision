@@ -39,6 +39,7 @@ class SourceManager:
 
     def inventory(self):
         with self.lock, session_scope(self.engine) as db:
+            busy, video_job = self.images.compute.status()
             return Inventory(
                 sources=[
                     Source(**c.config["public"])
@@ -48,7 +49,8 @@ class SourceManager:
                 ],
                 active=self.active,
                 phase=self.phase,
-                busy=self.images.compute.locked(),
+                busy=busy,
+                active_video_job=video_job,
                 network_enabled=bool(self.settings.camera_urls),
             )
 
@@ -248,8 +250,7 @@ class SourceManager:
             if action == "stop":
                 raise HTTPException(409, "Worker not running")
             config = self.config(key)
-            if not self.images.compute.acquire(False):
-                raise HTTPException(409, "Vision busy. Wait for the current analysis.")
+            self.images.compute.reserve("monitoring")
             try:
                 self.worker = self._create(config)
                 self.active = key

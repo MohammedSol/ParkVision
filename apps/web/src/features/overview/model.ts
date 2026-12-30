@@ -11,9 +11,18 @@ export const rate = (value: number | null) => value == null ? "—" : percent.fo
 export const utc = (date: string | number) =>
   new Date(date).toISOString().replace("T", " ").slice(0, 19) + " UTC";
 
+export function managed(version:string|null) {
+  return /^yolov8s-iou-v1-(replay|phone|ip)-t[123]$/.test(version ?? "");
+}
+
 export function source(version: string | null) {
   if (version === "synthetic-v1") return "Synthetic seed";
   if (version === "mock-v1") return "Synthetic mock";
+  if (managed(version)) {
+    if (version?.includes("-phone-")) return "Live Smartphone Stream";
+    if (version?.includes("-ip-")) return "Live IP Camera";
+    return "Recorded Video Replay";
+  }
   return "Not reported";
 }
 

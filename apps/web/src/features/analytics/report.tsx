@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button, Card, DataTable, EmptyState, ErrorState, LoadingSkeleton, MetricCard } from "@/components/ui/primitives";
@@ -51,11 +51,15 @@ function failure(error: unknown) {
   return "Network error · Check your connection";
 }
 
-export function Report({ filters: f }: { filters: Filters }) {
+export function Report({ filters: f, rolling, pause }: { filters: Filters; pause:(value:boolean)=>void; rolling:boolean }) {
   const [ends, setEnds] = useState<string[]>([]);
+  useEffect(()=>{
+    pause(ends.length>0);
+    return ()=>pause(false);
+  },[ends.length,pause]);
   const start = f.start + "Z", end = f.end + "Z", cursor = ends.at(-1) ?? end;
   const id = f.camera;
-  const options = { staleTime: 60000, refetchOnWindowFocus: false, retry: false, gcTime: 0 };
+  const options = { refetchInterval: rolling && !ends.length ? 10000 : false as const, staleTime: 60000, refetchOnWindowFocus: false, retry: false, gcTime: 0 };
   const stats = useQuery({
     ...options, queryKey: ["analytics", f],
     queryFn: ({ signal }) => get("/api/v1/cameras/{id}/analytics",

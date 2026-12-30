@@ -78,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "X-Frame-Timestamp",
             "X-Pipeline-Version",
             "X-Frame-Synthetic",
+            "X-Vision-Owner",
         ],
     )
     register_handlers(app)

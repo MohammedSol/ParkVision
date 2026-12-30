@@ -8,8 +8,25 @@ import { download, type Size } from "./geometry";
 
 type Photo = Size & { file: File; src: string };
 
+function AnalysisError({error: err}: {error: unknown}) {
+  if (err instanceof ApiError) {
+    if (err.status === 409 && err.visionOwner === "monitoring") return <>
+      <p role="alert">Live Monitoring is using the detector. Choose Stop Monitoring in Parking Settings, wait for idle, then retry here.</p>
+      <a href="/settings#camera-sources" target="_blank" rel="noopener">Open Parking Settings ↗</a>
+    </>;
+    if (err.status === 409 && err.visionOwner === "video") return <>
+      <p role="alert">Video Analysis is using the detector. Wait for it to finish or cancel the video, then retry here.</p>
+      <a href="/video-analysis#active" target="_blank" rel="noopener">Open Video Analysis ↗</a>
+    </>;
+    if ((err.status === 409 || err.status === 503) && err.visionOwner === "image")
+      return <p role="alert">Another image request is in progress. Wait for it to finish, then retry here.</p>;
+  }
+  return <p role="alert">{message(err)}</p>;
+}
+
 function message(err: unknown) {
   if (err instanceof ApiError) {
+    if (err.status === 409 && typeof err.detail === "string") return err.detail;
     if (err.status === 503) return "Analysis is busy, disabled or unavailable. Check the vision API and retry.";
     if ([413,415,422].includes(err.status)) return typeof err.detail === "string" ? err.detail : "Check the image and parking regions.";
     if (err.status !== 504) return `Analysis failed (HTTP ${err.status}). Check the API and retry.`;
@@ -22,7 +39,7 @@ export function RunAnalysis({ photo, payload, ready, setBusy }: {
 }) {
   const [result, setResult] = useState<Analysis>();
   const [original, setOriginal] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>();
   const [running, setRunning] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
@@ -34,11 +51,11 @@ export function RunAnalysis({ photo, payload, ready, setBusy }: {
     setRunning(true);
     setResult(undefined);
     setOriginal(false);
-    setError("");
+    setError(undefined);
     try {
       setResult(await analyzeImage(photo.file, payload, controller.signal));
     } catch (err) {
-      setError(message(err));
+      setError(err);
     } finally {
       setRunning(false);
       setBusy(false);
@@ -50,7 +67,7 @@ export function RunAnalysis({ photo, payload, ready, setBusy }: {
       <p className="ia-grow" role="status">{running ? "Analyzing on CPU… The first request loads YOLOv8s." :
         ready ? "Ready for single-image analysis." : "Complete and verify the parking regions to continue."}</p>
       <Button disabled={!ready || running} onClick={run}><ScanSearch size={18}/>Analyze Image</Button>
-      {error && <p role="alert">{error}</p>}
+      {error != null && <AnalysisError error={error}/>}
     </Card>
     {result && <section aria-label="Analysis results">
       <div className="ia-row"><h2 className="ia-grow">Analysis results</h2><span className="eyebrow">{result.camera_id} · {result.pipeline_version}</span></div>

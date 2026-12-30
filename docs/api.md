@@ -12,6 +12,10 @@ Les sept routes [Video Analysis](video-analysis.md) sous `/api/v1/analyze/video`
 
 Le [POST multipart d’analyse d’image](image-analysis.md) s’ajoute aux douze GET du Sprint 7. Le service est désactivé par défaut (503). Le corps contient un fichier `image` et un champ texte `rois`. Le résultat reste indépendant de SQLite.
 
+Le détecteur traite une seule demande à la fois. Sur un conflit de calcul (409), l’en-tête `X-Vision-Owner` indique `monitoring`, `video` ou `image`. Une deuxième requête image simultanée peut être refusée dès la réception du fichier (503 avec `X-Vision-Owner: image`). Un 503 sans cet en-tête ne suffit pas à conclure à un conflit.
+
+Depuis Image Analysis, ouvrir Parking Settings pour arrêter la surveillance et attendre `idle`, ou Video Analysis pour annuler le traitement et attendre son état terminal. Le nouvel onglet retrouve la tâche via `active_video_job` dans l’inventaire protégé, sans exposer son identifiant dans le message d’erreur. Si la gestion des sources est désactivée, utiliser l’onglet vidéo d’origine. Une analyse d’image déjà lancée se termine côté serveur même si son onglet est fermé. Relancer ensuite l’analyse dans l’onglet initial.
+
 ## Catalogue
 
 Dans ce tableau, **C** signifie `/api/v1/cameras/{id}`. Remplacer `{id}` par un identifiant de caméra encodé comme segment d’URL, par exemple `CAM-01`. La dernière colonne donne les codes métier usuels. Toutes les routes versionnées héritent aussi des réponses d’erreur communes décrites plus bas.
@@ -139,3 +143,18 @@ Les 404, 409, 500 et 503 sont déclarés en commun sous `/api/v1`. Leur présenc
 ## Recette Docker
 
 Le scénario [check_compose_api](../scripts/check_compose_api.py) vérifie les douze chemins GET, compare le document OpenAPI à l’export versionné et contrôle les en-têtes JPEG, les compteurs et la fraîcheur. Voir le [guide de soutenance](backend.md#soutenance-du-backend). Les endpoints sont les mêmes pour la simulation et la vidéo enregistrée. Les accès restent locaux et sans authentification.
+
+## Gestion locale des sources
+
+Toutes les routes ci-dessous existent dans le contrat v1. Le proxy Next.js ajoute X-Management-Key à partir de PARKVISION_MANAGEMENT_KEY. Aucune clé ne doit être fournie par le navigateur. Hôte local obligatoire et origine identique obligatoire en écriture. L’API attend des requêtes serveur sans Origin pour les POST de gestion, JSON strict avec longueur connue, maximum 2 Mio. La prévisualisation vidéo conserve son contrat multipart distinct.
+
+| Méthode et chemin | Usage |
+| --- | --- |
+| POST /api/v1/analyze/video/preview | Champ video, retourne upload_id et première image |
+| POST /api/v1/sources/test | kind et un seul de upload_id, camera_url ou existing. Retourne ticket, dimensions, first_frame |
+| POST /api/v1/sources | camera_id, name, ticket, rois en chaîne JSON, interval de 1 à 20, confirmation_frames de 1 à 3, loop. Inclure revision pour modifier |
+| GET /api/v1/sources | Paramètres autorisés, active, phase, busy, active_video_job, network_enabled |
+| POST /api/v1/sources/{camera_id}/{action} | Corps {}, start, stop ou restart. HTTP 202 indique une demande acceptée |
+| GET /api/v1/cameras/{id}/status | Heartbeat, erreur, dernière observation et état caméra |
+
+Le ticket expire après 30 minutes et est consommé après sauvegarde. Une configuration active doit être arrêtée avant modification. Réserver un nouvel identifiant pour changer de type. En cas de 403 vérifier la clé et la destination autorisée, de 409 vérifier la concurrence, la révision ou l’expiration, de 422 contrôler format, géométrie et résolution. Un 503 peut indiquer le mode léger. Le statut de la caméra confirme le résultat du démarrage. Les pipelines gérés portent le suffixe replay, phone ou ip suivi de -t1, -t2 ou -t3. Leurs JPEG ont X-Frame-Synthetic=false, ce qui inclut aussi les relectures.
